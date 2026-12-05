@@ -1,1 +1,1076 @@
-@C:/Users/Lenovo/WorkBuddy/2026-12-05-20-42-09/yihuitong-apk/ios/Resources/index.html
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>亿慧通物流</title>
+<link rel="stylesheet" href="leaflet.css">
+<style>
+:root{
+  --blue:#2D6AE3; --blue-d:#1E4FB8; --blue-l:#5A8CF0;
+  --bg:#F4F6FA; --card:#FFF; --ink:#222630; --sub:#8A94A6; --line:#ECEFF4;
+  --ok:#22AC6D; --deliver:#FF9A2E; --bad:#F25555;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+/* 注意：html/body 上禁用 overflow-x:hidden —— 在安卓WebView里会吃掉竖向触摸滚动！
+ * 横向溢出已由 topbar/banner 的 overflow:hidden 容器各自兜住 */
+body{font-family:-apple-system,"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);padding-bottom:76px;overflow-x:clip;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+/* 可选择的内容区（长按弹系统复制菜单） */
+#resultArea,#errCard,.tl-text,.tl-time,.b-nu,.h-no,.h-meta,.latest-card,.courier-card .c-n,.map-fallback,#mapFallbackText{
+  -webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+.hidden{display:none!important}
+
+/* ===== 顶部 ===== */
+/* 渐变改为垂直向下：顶栏顶端整行与状态栏同色(#1E4FB8)，无缝衔接 */
+.topbar{background:linear-gradient(180deg,var(--blue-d) 0%,var(--blue) 62%,var(--blue-l) 130%);padding:16px 18px 46px;position:relative;overflow:hidden}
+.topbar::after{content:"";position:absolute;right:-46px;top:16px;width:190px;height:190px;border-radius:50%;background:rgba(255,255,255,.08)}
+.topbar::before{content:"";position:absolute;right:44px;top:64px;width:80px;height:80px;border-radius:50%;background:rgba(255,255,255,.06)}
+.brand{display:flex;align-items:center;gap:10px;position:relative;z-index:1}
+.brand img{width:36px;height:36px;filter:drop-shadow(0 2px 5px rgba(0,0,0,.3))}
+.brand .t1{font-size:19px;font-weight:800;color:#fff;letter-spacing:.5px}
+.brand .t2{font-size:10.5px;color:rgba(255,255,255,.8);letter-spacing:1.5px;margin-top:2px}
+.live-badge{margin-left:auto;font-size:10px;color:#fff;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.45);border-radius:99px;padding:4px 11px;font-weight:600;white-space:nowrap}
+.top-meta{margin-top:10px;font-size:11px;color:rgba(255,255,255,.85);display:flex;justify-content:space-between;align-items:center;position:relative;z-index:1}
+.top-tags{margin-top:11px;display:flex;gap:7px;flex-wrap:wrap;position:relative;z-index:1}
+.top-tags span{font-size:10px;color:#fff;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.3);border-radius:99px;padding:4px 10px;white-space:nowrap}
+
+/* ===== 搜索卡 ===== */
+.search-wrap{padding:0 14px;margin-top:-44px;position:relative;z-index:2}
+.search-card{background:var(--card);border-radius:16px;box-shadow:0 6px 22px rgba(30,79,184,.16);padding:15px 16px 14px 16px}
+.search-row{display:flex;gap:12px;align-items:center}
+#no{flex:1;height:50px;min-width:0;border:1.5px solid var(--line);border-radius:13px;padding:0 14px;font-size:16px;color:var(--ink);background:#F7F9FC;outline:none;transition:border .2s}
+#no:focus{border-color:var(--blue);background:#fff}
+#no::placeholder{color:#ABB5C6}
+.go{height:50px;min-width:92px;flex-shrink:0;border:none;border-radius:13px;background:linear-gradient(135deg,var(--blue),var(--blue-l));color:#fff;font-size:16px;font-weight:700;letter-spacing:3px;box-shadow:0 4px 14px rgba(45,106,227,.4)}
+.go:active{transform:scale(.96)}
+.s-tip{margin-top:10px;font-size:11px;color:var(--sub);display:flex;align-items:center;gap:5px}
+.s-dot{width:6px;height:6px;border-radius:50%;background:var(--ok);display:inline-block}
+
+/* ===== 卡片通用 ===== */
+.card{background:var(--card);border-radius:16px;margin:14px 14px 0;box-shadow:0 3px 14px rgba(34,38,48,.06);overflow:hidden}
+.sec-title{font-size:15px;font-weight:700;padding:15px 16px 6px;display:flex;align-items:center;gap:8px}
+.sec-title .bar{width:4px;height:15px;border-radius:2px;background:var(--blue)}
+
+/* ===== 状态横幅 ===== */
+.banner{margin:14px 14px 0;border-radius:18px;padding:20px 18px 42px;color:#fff;position:relative;overflow:hidden;box-shadow:0 8px 22px rgba(30,79,184,.28)}
+.banner::after{content:"";position:absolute;right:-40px;bottom:-50px;width:150px;height:150px;border-radius:50%;background:rgba(255,255,255,.09)}
+.b-state{font-size:24px;font-weight:800;letter-spacing:1px;position:relative;z-index:1}
+.b-sub{font-size:11px;opacity:.85;margin-top:3px;position:relative;z-index:1}
+.b-co{display:flex;align-items:center;gap:9px;margin-top:16px;position:relative;z-index:1}
+.b-logo{width:38px;height:38px;border-radius:10px;background:rgba(255,255,255,.22);display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:800;border:1px solid rgba(255,255,255,.35)}
+.b-coname{font-size:14px;font-weight:700}
+.b-nu{font-size:11px;opacity:.85;margin-top:2px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.b-copy{font-size:10px;background:rgba(255,255,255,.22);border:none;color:#fff;border-radius:6px;padding:3px 8px}
+.b-route{position:absolute;top:20px;right:16px;background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.5);border-radius:99px;padding:6px 13px;font-size:12px;font-weight:700;color:#fff;letter-spacing:.5px;z-index:2;white-space:nowrap}
+.b-route .ar{color:#FFD57A;font-weight:800;margin:0 4px}
+
+/* ===== 步骤进度 ===== */
+.steps{display:flex;align-items:flex-start;margin:16px 6px 4px;position:relative;z-index:1}
+.b-upd{margin-top:12px;font-size:10.5px;color:rgba(255,255,255,.85);position:relative;z-index:1}
+.step{flex:1;text-align:center;position:relative}
+.step .ico{width:34px;height:34px;border-radius:50%;margin:0 auto;background:rgba(255,255,255,.18);border:1.5px solid rgba(255,255,255,.5);display:flex;align-items:center;justify-content:center;font-size:15px;position:relative;z-index:1}
+.step.done .ico{background:#fff;border-color:#fff}
+.step.cur .ico{background:#fff;border-color:#fff;box-shadow:0 0 0 5px rgba(255,255,255,.22)}
+.step .st{font-size:10px;margin-top:6px;opacity:.85}
+.step.done .st,.step.cur .st{opacity:1;font-weight:700}
+.step-line{position:absolute;top:17px;left:calc(-50% + 17px);right:calc(50% + 17px);height:2px;background:rgba(255,255,255,.35)}
+.step.done .step-line{background:#fff}
+.step:first-child .step-line{display:none}
+
+/* ===== 最新进展 ===== */
+.latest-card{margin:-24px 14px 0;position:relative;z-index:3;background:var(--card);border-radius:14px;box-shadow:0 6px 18px rgba(34,38,48,.10);padding:13px 15px}
+.latest-card .tag{font-size:10px;color:var(--blue);background:#EBF1FD;border-radius:4px;padding:2px 7px;font-weight:700}
+.latest-card .txt{font-size:13.5px;line-height:1.55;margin-top:7px;color:var(--ink);font-weight:600}
+.latest-card .tm{font-size:11px;color:var(--sub);margin-top:5px}
+
+/* ===== 快递员电话卡 ===== */
+.courier-card{margin:12px 14px 0;background:#fff;border-radius:14px;box-shadow:0 3px 14px rgba(34,38,48,.06);padding:12px 14px;display:flex;align-items:center;gap:11px;border:1px solid #E3EBF8}
+.c-ic{width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,#EBF1FD,#DDE9FB);display:flex;align-items:center;justify-content:center;font-size:19px;flex-shrink:0}
+.c-mid{flex:1;min-width:0}
+.c-t{font-size:11px;color:var(--sub)}
+.c-n{font-size:16px;font-weight:800;color:var(--ink);letter-spacing:.5px;margin-top:2px}
+.c-call{border:none;background:linear-gradient(135deg,#22AC6D,#3BC485);color:#fff;font-size:13px;font-weight:700;border-radius:99px;padding:9px 17px;box-shadow:0 3px 10px rgba(34,172,109,.35);flex-shrink:0}
+.c-call:active{opacity:.85}
+
+/* ===== 地图 ===== */
+#map{height:225px;width:100%}
+.map-fallback{height:110px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:var(--sub);font-size:12px}
+.city-chips{display:flex;gap:8px;flex-wrap:wrap;padding:12px 16px}
+.chip{font-size:11px;padding:5px 12px;border-radius:99px;background:#F0F4FB;color:#3D6CC0;border:1px solid #DDE7F6}
+.chip.cur{background:linear-gradient(135deg,var(--blue),var(--blue-l));color:#fff;font-weight:700;border:none}
+.chip.dest{background:#FFF4E5;color:#C77700;border-color:#F5D9AD;font-weight:700}
+
+/* ===== 轨迹 ===== */
+.tl{padding:6px 16px 14px}
+.tl-item{position:relative;padding:0 0 16px 28px}
+.tl-item::before{content:"";position:absolute;left:7px;top:16px;bottom:-2px;width:2px;background:var(--line)}
+.tl-item:last-child::before{display:none}
+.tl-dot{position:absolute;left:0;top:5px;width:15px;height:15px;border-radius:50%;background:#fff;border:2px solid #CBD5E3}
+.tl-item.first .tl-dot{background:var(--blue);border-color:var(--blue);box-shadow:0 0 0 4px rgba(45,106,227,.15)}
+.tl-time{font-size:11.5px;color:var(--sub);margin-bottom:4px;font-weight:600;display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.tl-ago{font-weight:400;color:#ABB5C6}
+.tl-text{font-size:13.5px;line-height:1.55;color:#4A5468}
+.tl-item.first .tl-text{color:var(--ink);font-weight:600}
+.tl-city{display:inline-block;font-size:10px;color:#3D6CC0;background:#EBF1FD;border-radius:4px;padding:1px 6px;margin-top:4px}
+
+/* ===== 错误卡 ===== */
+.err-card{padding:26px 18px;text-align:center}
+.err-icon{width:58px;height:58px;border-radius:50%;background:#FFF3F3;display:flex;align-items:center;justify-content:center;font-size:28px;margin:0 auto 12px}
+.err-msg{font-size:15px;color:var(--ink);font-weight:700;margin-bottom:6px}
+.err-detail{font-size:12px;color:var(--sub);line-height:1.8;text-align:left;background:#F7F8FB;border-radius:10px;padding:12px 14px;margin-top:12px}
+.retry{margin-top:16px;height:42px;padding:0 30px;border:none;border-radius:11px;background:linear-gradient(135deg,var(--blue),var(--blue-l));color:#fff;font-size:14px;font-weight:700}
+
+/* ===== 操作按钮 ===== */
+.acts{display:flex;gap:10px;margin:14px 14px 0}
+.act{flex:1;height:46px;border-radius:13px;border:1.5px solid #DCE4F0;background:#fff;font-size:14px;color:var(--blue-d);font-weight:700;display:flex;align-items:center;justify-content:center;gap:6px}
+.act.pri{border:none;background:linear-gradient(135deg,var(--blue),var(--blue-l));color:#fff;box-shadow:0 4px 12px rgba(45,106,227,.35)}
+.act:active{opacity:.85}
+
+/* ===== 历史页 ===== */
+.h-item{display:flex;align-items:center;gap:12px;padding:13px 16px;border-bottom:1px solid var(--line)}
+.h-item:last-child{border-bottom:none}
+.h-item:active{background:#F6F9FD}
+.h-badge{width:42px;height:42px;border-radius:12px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:800;color:#fff}
+.h-mid{flex:1;min-width:0}
+.h-no{font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.h-meta{font-size:11px;color:var(--sub);margin-top:3px}
+.h-st{font-size:10px;padding:2px 8px;border-radius:99px;flex-shrink:0;font-weight:600}
+.h-del{width:28px;height:28px;border:none;background:none;color:#C4CCD8;font-size:16px;flex-shrink:0}
+.empty{text-align:center;color:#AEB8C8;font-size:13px;padding:34px 0 38px}
+.empty .e-ic{font-size:36px;margin-bottom:10px;opacity:.65}
+
+/* ===== 底部导航 ===== */
+.tabbar{position:fixed;left:0;right:0;bottom:0;background:#fff;display:flex;z-index:50;padding-bottom:env(safe-area-inset-bottom);box-shadow:0 -2px 12px rgba(34,38,48,.08)}
+.tab{flex:1;text-align:center;padding:9px 0 8px;border:none;background:none;color:var(--sub);font-size:10.5px}
+.tab .ti{font-size:21px;line-height:1}
+.tab.on{color:var(--blue);font-weight:700}
+
+/* ===== Loading & Toast ===== */
+.mask{position:fixed;inset:0;background:rgba(20,35,60,.45);display:flex;align-items:center;justify-content:center;z-index:99}
+.spin-box{background:#fff;border-radius:14px;padding:20px 28px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.spinner{width:34px;height:34px;border:3px solid #E3EAF6;border-top-color:var(--blue);border-radius:50%;margin:0 auto 10px;animation:sp .8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.spin-box .txt{font-size:13px;color:var(--ink)}
+.toast{position:fixed;left:50%;bottom:88px;transform:translateX(-50%);background:rgba(25,35,55,.92);color:#fff;font-size:13px;padding:10px 20px;border-radius:99px;z-index:100;display:none;max-width:80%}
+
+/* ===== 首页内容 ===== */
+.home-recent{margin:14px 14px 0;background:#fff;border-radius:16px;box-shadow:0 3px 14px rgba(34,38,48,.06);overflow:hidden}
+.home-recent .h-item{padding:11px 14px}
+.co-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:0;padding:6px 8px 12px}
+.co-item{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 2px;border-radius:12px}
+.co-item:active{background:#F2F6FC}
+.co-item img{width:42px;height:42px;object-fit:contain;border-radius:10px;background:#fff;box-shadow:0 1px 6px rgba(34,38,48,.10)}
+.co-item .co-fb{width:42px;height:42px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:800;color:#fff;box-shadow:0 1px 6px rgba(34,38,48,.10)}
+.co-item .co-n{font-size:10px;color:#5A6478;white-space:nowrap;max-width:74px;overflow:hidden;text-overflow:ellipsis}
+.co-more{grid-column:1 / -1;text-align:center;font-size:10px;color:#B4BDCB;padding:2px 0 0}
+
+.foot{text-align:center;font-size:10px;color:#B4BDCB;padding:20px 0 4px;letter-spacing:1px}
+
+/* ===== 运输线路表（站点链） ===== */
+.route-list{padding:12px 14px 6px}
+.rt-item{position:relative;padding:0 0 18px 30px}
+.rt-item::before{content:"";position:absolute;left:8px;top:22px;bottom:0;width:2px;background:var(--line)}
+.rt-item:last-child{padding-bottom:6px}
+.rt-item:last-child::before{display:none}
+.rt-dot{position:absolute;left:0;top:0;width:18px;height:18px;border-radius:50%;background:#fff;border:2px solid var(--blue);color:var(--blue);font-size:9px;font-weight:800;display:flex;align-items:center;justify-content:center;box-sizing:border-box}
+.rt-item.cur .rt-dot{background:var(--blue);color:#fff;box-shadow:0 0 0 3px rgba(45,106,227,.15)}
+.rt-city{font-size:14px;font-weight:700;color:var(--ink);display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.rt-b{font-size:9px;padding:2px 7px;border-radius:99px;background:#EFF3FA;color:#5A6478;font-weight:600;white-space:nowrap}
+.rt-b.start{background:#E6F7EF;color:#1C9A5F}
+.rt-b.cur{background:var(--blue);color:#fff}
+.rt-b.inc{background:#FFF3E5;color:#F5820B}
+.rt-item.inc .rt-dot{border-style:dashed;border-color:#F5820B;color:#F5820B}
+.rt-tm{font-size:11px;color:var(--sub);margin-top:3px}
+</style>
+</head>
+<body>
+
+<!-- ============ 查快递页 ============ -->
+<div id="pageQuery">
+  <div class="topbar">
+    <div class="brand">
+      <img src="logo_white.png" alt="logo">
+      <div>
+      <div class="t1">亿慧通</div>
+      <div class="t2">全国物流 · 电池邮寄</div>
+      </div>
+      <div class="live-badge">⚡ 官方直连</div>
+    </div>
+    <div class="top-meta">
+      <span>📦 真实轨迹 · 全程可追踪</span>
+      <span id="today"></span>
+    </div>
+    <div class="top-tags">
+      <span>✅ 支持12家主流快递</span>
+      <span>⚡ 轨迹实时更新</span>
+      <span>🔋 电池邮寄专线</span>
+    </div>
+  </div>
+
+  <div class="search-wrap">
+    <div class="search-card">
+      <div class="search-row">
+        <input id="no" type="text" placeholder="输入运单号，自动识别快递公司" autocomplete="off">
+        <button class="go" onclick="doQuery()">查询</button>
+      </div>
+      <div class="s-tip"><span class="s-dot"></span>亿慧通官方数据 · 只显示真实轨迹，绝不虚构</div>
+    </div>
+  </div>
+
+  <!-- 最近查询 -->
+  <div class="home-recent hidden" id="homeRecent">
+    <div class="sec-title"><span class="bar"></span>最近查询
+      <span style="flex:1"></span>
+      <button class="h-del" onclick="switchTab('h')" style="font-size:12px;color:var(--blue)">全部 ›</button>
+    </div>
+    <div id="homeRecentList"></div>
+  </div>
+
+  <!-- 错误卡 -->
+  <div class="card hidden" id="errCard">
+    <div class="err-card">
+      <div class="err-icon">📭</div>
+      <div class="err-msg" id="errMsg">未查询到物流信息</div>
+      <div class="err-detail" id="errDetail"></div>
+      <div class="err-detail" id="selfTest"></div>
+      <button class="retry" onclick="requery()">重新查询</button>
+    </div>
+  </div>
+
+  <!-- 结果区 -->
+  <div id="resultArea" class="hidden">
+    <div class="banner" id="banner">
+      <div class="b-route" id="bRoute" style="display:none"></div>
+      <div class="b-state" id="bState">运输中</div>
+      <div class="b-sub" id="bSub">包裹正在运送途中，请耐心等待</div>
+      <div class="b-co">
+        <div class="b-logo" id="bLogo">递</div>
+      <div>
+        <div class="b-coname" id="bCompany">承运商</div>
+        <div class="b-nu">运单号：<span id="bNu"></span><button class="b-copy" onclick="copyNu()">复制</button></div>
+      </div>
+      </div>
+      <div class="steps" id="steps"></div>
+      <div class="b-upd" id="bUpd"></div>
+    </div>
+
+    <div class="latest-card">
+      <span class="tag">最新进展</span>
+      <div class="txt" id="lText">—</div>
+      <div class="tm" id="lTime"></div>
+    </div>
+
+    <div class="courier-card hidden" id="courierCard">
+      <div class="c-ic">📞</div>
+      <div class="c-mid"><div class="c-t">快递员电话</div><div class="c-n" id="cPhone">—</div></div>
+      <button class="c-call" onclick="callCourier()">一键拨打</button>
+    </div>
+
+    <div class="card">
+      <div class="sec-title"><span class="bar"></span>包裹当前定位</div>
+      <div id="map"></div>
+      <div id="mapFallback" class="map-fallback hidden">
+        <div>🗺️</div><div id="mapFallbackText">暂无法定位城市</div>
+      </div>
+      <div class="city-chips" id="cityChips"></div>
+    </div>
+
+    <div class="card">
+      <div class="sec-title"><span class="bar"></span>运输线路<span style="font-size:11px;color:var(--sub);font-weight:400;margin-left:4px" id="rStops"></span></div>
+      <div class="route-list" id="routeList"></div>
+    </div>
+
+    <div class="card">
+      <div class="sec-title"><span class="bar"></span>物流轨迹<span style="font-size:11px;color:var(--sub);font-weight:400;margin-left:4px" id="rCount"></span></div>
+      <div class="tl" id="timeline"></div>
+    </div>
+
+    <div class="acts">
+      <button class="act pri" onclick="shareTrack()">📤 分享给客户</button>
+      <button class="act" onclick="copyTrack()">📋 复制全部</button>
+    </div>
+  </div>
+
+  <!-- 支持查询的快递公司（放最底部） -->
+  <div class="card" id="coCard" style="margin-top:14px">
+    <div class="sec-title"><span class="bar"></span>支持查询的快递公司</div>
+    <div class="co-grid" id="coGrid"></div>
+    <div class="co-more">更多快递公司持续接入中…</div>
+  </div>
+
+  <div class="foot">亿慧通 v3.2.5 · 数据来源：亿慧通官方数据</div>
+</div>
+
+<!-- ============ 历史页 ============ -->
+<div id="pageHistory" class="hidden">
+  <div class="topbar" style="padding-bottom:28px">
+    <div class="brand"><div>
+      <div class="t1" style="font-size:17px">历史查询</div>
+      <div class="t2">HISTORY</div>
+    </div></div>
+  </div>
+  <div class="card" style="margin-top:-14px;position:relative;z-index:2;margin-bottom:8px">
+    <div class="sec-title"><span class="bar"></span>查询记录
+      <span style="flex:1"></span>
+      <button class="h-del" onclick="clearHistory()" style="font-size:12px;color:var(--blue)">清空</button>
+    </div>
+    <div id="historyList"></div>
+    <div class="empty" id="historyEmpty"><div class="e-ic">🧾</div><div>暂无查询记录<br><span style="font-size:11px">查询过的运单会自动保存在这里</span></div></div>
+  </div>
+</div>
+
+<!-- ============ 底部导航 ============ -->
+<div class="tabbar">
+  <button class="tab on" id="tabQ" onclick="switchTab('q')"><div class="ti">🔍</div>查快递</button>
+  <button class="tab" id="tabH" onclick="switchTab('h')"><div class="ti">🧾</div>历史</button>
+</div>
+
+<div class="mask hidden" id="loading"><div class="spin-box"><div class="spinner"></div><div class="txt" id="loadTxt">正在查询真实轨迹…</div></div></div>
+<div class="toast" id="toast"></div>
+
+<script src="leaflet.js"></script>
+<script>
+/* ================= 承运商 ================= */
+var COMPANIES = {
+  jd:{n:"京东物流",s:"京",c:"#E2231A",img:"logos/jd.png"}, shunfeng:{n:"顺丰速运",s:"顺",c:"#1A1A1A",img:"logos/shunfeng.png"},
+  zhongtong:{n:"中通快递",s:"中",c:"#1C64D9",img:"logos/zhongtong.png"}, yuantong:{n:"圆通速递",s:"圆",c:"#2BA0E8",img:"logos/yuantong.png"},
+  shentong:{n:"申通快递",s:"申",c:"#1F4BA5",img:"logos/shentong.png"}, yunda:{n:"韵达快递",s:"韵",c:"#17A05E",img:"logos/yunda.png"},
+  ems:{n:"中国邮政EMS",s:"邮",c:"#009944",img:"logos/ems.png"}, youzhengguonei:{n:"邮政快递包裹",s:"政",c:"#007A3D",img:"logos/youzhengguonei.png"},
+  debangkuaidi:{n:"德邦快递",s:"德",c:"#B4232C",img:"logos/debangkuaidi.png"}, jtexpress:{n:"极兔速递",s:"兔",c:"#F5A623",img:"logos/jtexpress.png"},
+  annengwuliu:{n:"安能物流",s:"安",c:"#F5820B",img:"logos/annengwuliu.png"}, huitongkuaidi:{n:"百世快递",s:"百",c:"#E60012",img:"logos/huitongkuaidi.png"},
+  tiantian:{n:"天天快递",s:"天",c:"#E85D2A"}, zjs:{n:"宅急送",s:"宅",c:"#D19A2F"}
+};
+function comp(code){ return COMPANIES[code] || {n:(code?code:"未知承运商"),s:"递",c:"#5A6B84"}; }
+
+/* 生成LOGO图片HTML：有官方logo用图片，加载失败回退到文字徽标 */
+function logoHtml(code, size, radius){
+  var c = comp(code);
+  var st = 'style="width:'+size+'px;height:'+size+'px;object-fit:contain;border-radius:'+(radius||10)+'px;background:#fff"'
+         + ' onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'flex\'"';
+  var fb = '<span style="display:none;width:'+size+'px;height:'+size+'px;border-radius:'+(radius||10)+'px;'
+         + 'align-items:center;justify-content:center;font-size:'+Math.round(size*0.44)+'px;font-weight:800;color:#fff;background:'+c.c+'">'+c.s+'</span>';
+  if (!c.img) return fb.replace('display:none','display:flex');
+  return '<img src="'+c.img+'" '+st+'>'+fb;
+}
+
+/* 状态：banner配色 + 文案 + 步骤下标 */
+var STATES = {
+  "0":{t:"已揽收",c:"#2D6AE3",g:"linear-gradient(135deg,#2D6AE3,#5A8CF0)",s:0,d:"快递员已取件，包裹开始运输"},
+  "1":{t:"运输中",c:"#2D6AE3",g:"linear-gradient(135deg,#2D6AE3,#5A8CF0)",s:1,d:"包裹正在运送途中，请耐心等待"},
+  "2":{t:"派送中",c:"#FF9A2E",g:"linear-gradient(135deg,#F5820B,#FFB25E)",s:2,d:"快递员正在为您派送，请保持电话畅通"},
+  "3":{t:"已签收",c:"#22AC6D",g:"linear-gradient(135deg,#1C9A5F,#3BC485)",s:3,d:"包裹已签收，感谢使用亿慧通物流"},
+  "4":{t:"已签收",c:"#22AC6D",g:"linear-gradient(135deg,#1C9A5F,#3BC485)",s:3,d:"包裹已签收，感谢使用亿慧通物流"},
+  "X":{t:"异常",c:"#F25555",g:"linear-gradient(135deg,#E23C3C,#F97A7A)",s:1,d:"包裹出现异常，建议联系承运商核实"}
+};
+var STEP_ICONS = ["📥","🚚","🛵","✅"];
+var STEP_NAMES = ["已揽收","运输中","派送中","已签收"];
+
+/* ================= 城市坐标表（全国地级市全量 + 重点县级市） ================= */
+var CITY = {
+"北京":[39.9042,116.4074],"上海":[31.2304,121.4737],"天津":[39.3434,117.3616],"重庆":[29.5630,106.5516],
+"石家庄":[38.0428,114.5149],"唐山":[39.6304,118.1804],"秦皇岛":[39.9354,119.5973],"邯郸":[36.6259,114.5391],"邢台":[37.0682,114.5047],"保定":[38.8740,115.4646],"张家口":[40.7686,114.8862],"承德":[40.9762,117.9634],"沧州":[38.3037,116.8386],"廊坊":[39.5430,116.6838],"衡水":[37.7392,115.6700],
+"太原":[37.8706,112.5489],"大同":[40.0768,113.3000],"阳泉":[37.8575,113.5833],"长治":[36.1955,113.1163],"晋城":[35.4908,112.8513],"朔州":[39.3319,112.4334],"晋中":[37.6878,112.7526],"运城":[35.0232,110.9990],"忻州":[38.4160,112.7342],"临汾":[36.0880,111.5190],"吕梁":[37.5186,111.1414],
+"呼和浩特":[40.8414,111.7519],"包头":[40.6572,109.8403],"乌海":[39.6553,106.7946],"赤峰":[42.2578,118.8870],"通辽":[43.6175,122.2631],"鄂尔多斯":[39.6086,109.7811],"呼伦贝尔":[49.2122,119.7659],"巴彦淖尔":[40.7433,107.3880],"乌兰察布":[40.9924,113.1326],"乌兰浩特":[46.0764,122.0834],"锡林浩特":[43.9333,116.0833],
+"沈阳":[41.8057,123.4315],"大连":[38.9140,121.6147],"鞍山":[41.1087,122.9896],"抚顺":[41.8796,123.9448],"本溪":[41.3294,123.7858],"丹东":[40.0006,124.3544],"锦州":[41.0952,121.1270],"营口":[40.6665,122.2350],"阜新":[42.0217,121.6709],"辽阳":[41.2682,123.2367],"盘锦":[41.1204,122.0707],"铁岭":[42.2902,123.8443],"朝阳":[41.5718,120.4508],"葫芦岛":[40.7119,120.8372],
+"长春":[43.8171,125.3235],"吉林":[43.8378,126.5496],"四平":[43.1704,124.3504],"辽源":[42.8879,125.1437],"通化":[41.7277,125.9398],"白山":[41.9456,126.4146],"松原":[45.1367,124.8251],"白城":[45.6195,122.8384],"延吉":[42.8910,129.5090],
+"哈尔滨":[45.8038,126.5340],"齐齐哈尔":[47.3542,123.9180],"鸡西":[45.2950,130.9697],"鹤岗":[47.3498,130.2971],"双鸭山":[46.6465,131.1591],"大庆":[46.5907,125.1035],"伊春":[47.7279,128.8993],"佳木斯":[46.7996,130.3179],"七台河":[45.7713,131.0031],"牡丹江":[44.5519,129.6332],"黑河":[50.2456,127.5285],"绥化":[46.6538,126.9688],"加格达奇":[50.4086,124.1118],
+"南京":[32.0603,118.7969],"无锡":[31.4912,120.3119],"徐州":[34.2044,117.2857],"常州":[31.8107,119.9739],"苏州":[31.2989,120.5853],"南通":[31.9802,120.8943],"连云港":[34.5969,119.2219],"淮安":[33.6103,119.0153],"盐城":[33.3476,120.1619],"扬州":[32.3947,119.4153],"镇江":[32.1882,119.4252],"泰州":[32.4553,119.9230],"宿迁":[33.9631,118.2757],
+"江阴":[31.9040,120.2853],"宜兴":[31.3628,119.8233],"溧阳":[31.4277,119.4870],"常熟":[31.6537,120.7452],"张家港":[31.8720,120.5443],"昆山":[31.3846,120.9657],"太仓":[31.4663,121.1054],"启东":[31.8082,121.6570],"如皋":[32.3759,120.4659],"海门":[31.8913,121.1749],"东台":[32.8495,120.3147],"仪征":[32.2718,119.1843],"高邮":[32.7805,119.4560],"兴化":[32.9385,119.8402],"邳州":[34.3314,117.9579],"新沂":[34.3726,118.3462],"丹阳":[31.9919,119.5660],"扬中":[32.2363,119.7970],"句容":[31.9489,119.1693],"靖江":[32.0289,120.2721],"泰兴":[32.1672,120.0281],
+"杭州":[30.2741,120.1551],"宁波":[29.8683,121.5440],"温州":[27.9938,120.6994],"嘉兴":[30.7539,120.7507],"湖州":[30.8724,120.0934],"绍兴":[30.0302,120.5804],"金华":[29.1004,119.6491],"衢州":[28.9359,118.8594],"舟山":[29.9853,122.2070],"台州":[28.6563,121.4208],"丽水":[28.4676,119.9229],
+"建德":[29.2810,119.2816],"余姚":[29.9994,121.5440],"慈溪":[30.1693,121.2415],"瑞安":[27.7806,120.6551],"乐清":[28.1167,120.9839],"龙港":[27.5787,120.5459],"海宁":[30.5145,120.6879],"平湖":[30.6999,121.0168],"桐乡":[30.6302,120.5636],"诸暨":[30.0236,120.2229],"嵊州":[29.5634,120.8221],"兰溪":[29.2095,119.4605],"义乌":[29.3062,120.0751],"东阳":[29.2897,120.2419],"永康":[28.8971,120.0475],"江山":[28.7370,118.6234],"临海":[28.8552,121.1288],"温岭":[28.3735,121.3860],"龙泉":[28.0763,119.1413],
+"合肥":[31.8206,117.2272],"芜湖":[31.3346,118.4326],"蚌埠":[32.9383,117.3632],"淮南":[32.6264,116.9974],"马鞍山":[31.6705,118.5068],"淮北":[33.9550,116.7945],"铜陵":[30.9452,117.8122],"安庆":[30.5435,117.0622],"黄山":[29.7147,118.3376],"滁州":[32.3031,118.3170],"阜阳":[32.8896,115.8149],"宿州":[33.6461,116.9641],"六安":[31.7350,116.5231],"亳州":[33.8441,115.7780],"池州":[30.6650,117.4912],"宣城":[30.9457,118.7580],
+"福州":[26.0745,119.2965],"厦门":[24.4798,118.0894],"莆田":[25.4541,119.0078],"三明":[26.2635,117.6389],"泉州":[24.8741,118.6757],"漳州":[24.5128,117.6471],"南平":[26.6418,118.1773],"龙岩":[25.0751,117.0178],"宁德":[26.6655,119.5466],
+"南昌":[28.6820,115.8579],"景德镇":[29.2925,117.2147],"萍乡":[27.6229,113.8545],"九江":[29.7050,116.0019],"新余":[27.8175,114.9169],"鹰潭":[28.2600,117.0694],"赣州":[25.8309,114.9351],"吉安":[27.1138,114.9793],"宜春":[27.7955,114.3836],"抚州":[27.9533,116.3582],"上饶":[28.4547,117.9433],"丰城":[28.1591,115.7861],"樟树":[28.0646,115.5446],"高安":[28.4175,115.3753],
+"济南":[36.6512,117.1201],"青岛":[36.0671,120.3826],"淄博":[36.8131,118.0548],"枣庄":[34.8105,117.3237],"东营":[37.4336,118.6748],"烟台":[37.4638,121.4479],"潍坊":[36.7069,119.1618],"济宁":[35.4154,116.5873],"泰安":[36.2000,117.0876],"威海":[37.5129,122.1206],"日照":[35.4285,119.5264],"临沂":[35.1041,118.3564],"德州":[37.4360,116.3575],"聊城":[36.4564,115.9856],"滨州":[37.3827,117.8174],"菏泽":[35.2343,115.4804],
+"莱州":[37.1789,119.9428],"龙口":[37.6461,120.4778],"招远":[37.3556,120.4042],"莱阳":[36.9668,120.7130],"莱西":[36.8900,120.5260],"平度":[36.7796,119.9599],"胶州":[36.2836,120.0335],"滕州":[35.0885,117.1650],"曲阜":[35.5856,116.9910],"邹城":[35.4051,116.9735],"新泰":[35.9088,117.7655],"肥城":[36.1821,116.7683],"乳山":[36.9128,121.5396],"荣成":[37.1396,122.4849],"乐陵":[37.7316,117.2211],"禹城":[36.9288,116.6430],
+"郑州":[34.7466,113.6254],"开封":[34.7972,114.3074],"洛阳":[34.6197,112.4540],"平顶山":[33.7661,113.1927],"安阳":[36.0997,114.3927],"鹤壁":[35.7481,114.2975],"新乡":[35.3030,113.9268],"焦作":[35.2159,113.2418],"濮阳":[35.7627,115.0297],"许昌":[34.0357,113.8526],"漯河":[33.5817,114.0166],"三门峡":[34.7725,111.2003],"南阳":[32.9758,112.5283],"商丘":[34.4371,115.6505],"信阳":[32.1264,114.0913],"周口":[33.6258,114.6496],"驻马店":[32.9803,114.0227],"济源":[35.0672,112.6021],
+"巩义":[34.7482,112.9828],"荥阳":[34.7879,113.3877],"新密":[34.5315,113.3917],"新郑":[34.4010,113.7375],"登封":[34.4539,113.0405],"偃师":[34.7197,112.7924],"义马":[34.7542,111.8715],"灵宝":[34.5231,110.8922],"邓州":[32.6857,112.0826],"永城":[33.9292,116.4495],"项城":[33.4419,114.8756],
+"武汉":[30.5928,114.3055],"黄石":[30.1999,115.0389],"十堰":[32.6292,110.7980],"宜昌":[30.6920,111.2865],"襄阳":[32.0424,112.1220],"鄂州":[30.3904,114.8946],"荆门":[31.0354,112.2042],"孝感":[31.9262,113.9267],"荆州":[30.3351,112.2413],"黄冈":[30.4539,114.8726],"咸宁":[29.8413,114.3226],"随州":[31.6902,113.3826],"恩施":[30.2721,109.4880],"仙桃":[30.3658,113.4540],"潜江":[30.4026,112.8969],"天门":[30.6658,113.1657],
+"大冶":[30.0996,114.9717],"丹江口":[32.5410,111.5086],"宜都":[30.3789,111.4511],"当阳":[30.8310,111.7909],"枝江":[30.4261,111.7530],"老河口":[32.3848,111.6763],"枣阳":[32.1304,112.7624],"应城":[30.9377,113.5707],"安陆":[31.2540,113.6910],"汉川":[30.6532,113.8369],"石首":[29.7212,112.4254],"洪湖":[29.8155,113.4753],"松滋":[30.1747,111.7607],"麻城":[31.1726,115.0227],"武穴":[29.8469,115.5602],"赤壁":[29.8794,113.9006],"广水":[31.6197,113.8265],"利川":[30.2916,108.9368],
+"长沙":[28.2282,112.9388],"株洲":[27.8274,113.1340],"湘潭":[27.8298,112.9442],"衡阳":[26.8935,112.5722],"邵阳":[27.2388,111.4697],"岳阳":[29.3570,113.1290],"常德":[29.0403,111.6917],"张家界":[29.1270,110.4793],"益阳":[28.5536,112.3554],"郴州":[25.7937,113.0147],"永州":[26.4345,111.6130],"怀化":[27.5497,109.9716],"娄底":[27.7283,111.9944],"吉首":[28.2635,109.7389],
+"浏阳":[28.1637,113.6431],"醴陵":[27.6579,113.4970],"湘乡":[27.7357,112.5252],"耒阳":[26.4213,112.8482],"常宁":[26.4073,112.4002],"武冈":[26.7283,110.6322],"汨罗":[28.8069,113.0672],"临湘":[29.4661,113.4501],"沅江":[28.8372,112.3593],"资兴":[25.9766,113.2355],"冷水江":[27.6884,111.4352],"涟源":[27.6884,111.6655],
+"广州":[23.1291,113.2644],"韶关":[24.8104,113.5975],"深圳":[22.5431,114.0579],"珠海":[22.2710,113.5767],"汕头":[23.3540,116.6820],"佛山":[23.0218,113.1219],"江门":[22.5789,113.0815],"湛江":[21.2707,110.3594],"茂名":[21.6631,110.9254],"肇庆":[23.0472,112.4652],"惠州":[23.1115,114.4162],"梅州":[24.2886,116.1228],"汕尾":[22.7789,115.3643],"河源":[23.7463,114.6977],"阳江":[21.8582,111.9822],"清远":[23.6820,113.0560],"东莞":[23.0207,113.7518],"中山":[22.5176,113.3927],"潮州":[23.6567,116.6226],"揭阳":[23.5499,116.3727],"云浮":[22.9151,112.0445],
+"乐昌":[25.1300,113.3566],"南雄":[25.1169,114.3109],"台山":[22.2515,112.7882],"开平":[22.3762,112.7000],"鹤山":[22.7702,112.9643],"恩平":[22.1827,112.3056],"廉江":[21.6098,110.2847],"雷州":[20.9145,110.0969],"吴川":[21.4431,110.7795],"高州":[21.9180,110.8524],"化州":[21.6562,110.6349],"信宜":[22.3545,110.9465],"四会":[23.3268,112.7343],"兴宁":[24.1402,115.7301],"陆丰":[22.9436,115.6466],"阳春":[22.1700,111.7885],"普宁":[23.2977,116.1659],"罗定":[22.7696,111.5689],
+"南宁":[22.8170,108.3665],"柳州":[24.3255,109.4154],"桂林":[25.2742,110.2902],"梧州":[23.4770,111.2793],"北海":[21.4811,109.1199],"防城港":[21.6887,108.3573],"钦州":[21.9671,108.6243],"贵港":[23.1112,109.5958],"玉林":[22.6540,110.1540],"百色":[23.9027,106.6180],"贺州":[24.4037,111.5669],"河池":[24.6960,108.0853],"来宾":[23.7501,109.2214],"崇左":[22.4041,107.3644],"岑溪":[22.9096,111.0049],"东兴":[21.5493,107.9704],
+"海口":[20.0444,110.1999],"三亚":[18.2528,109.5119],"三沙":[16.8310,112.3386],"儋州":[19.5211,109.5769],"琼海":[19.2580,110.4747],"文昌":[19.6127,110.7966],"万宁":[18.7953,110.3892],"五指山":[18.7754,109.5171],"东方":[19.0951,108.6537],
+"成都":[30.5728,104.0668],"自贡":[29.3392,104.7786],"攀枝花":[26.5822,101.7188],"泸州":[28.8704,105.4425],"德阳":[31.1280,104.3977],"绵阳":[31.4680,104.6796],"广元":[32.4354,105.8440],"遂宁":[30.5330,105.5928],"内江":[29.5800,105.0585],"乐山":[29.5520,103.7656],"南充":[30.8374,106.1105],"眉山":[30.0490,103.8314],"宜宾":[28.7651,104.6418],"广安":[30.4558,106.6333],"达州":[31.2087,107.4680],"雅安":[29.9816,103.0013],"巴中":[31.8691,106.7478],"资阳":[30.1223,104.6330],
+"都江堰":[30.9983,103.6469],"彭州":[30.9905,103.9448],"邛崃":[30.4103,103.4630],"崇州":[30.6301,103.6726],"简阳":[30.4113,104.5480],"江油":[31.7669,104.7458],"阆中":[31.5741,105.9761],"万源":[32.0808,108.0347],"西昌":[27.8816,102.2645],"康定":[30.0575,101.9639],"马尔康":[31.9058,102.2214],
+"贵阳":[26.6470,106.6302],"六盘水":[26.5923,105.2847],"遵义":[27.7255,106.9273],"安顺":[26.2469,105.9467],"毕节":[27.3019,105.2847],"铜仁":[27.7312,109.1894],"兴义":[25.0880,104.8960],"凯里":[26.5809,107.9755],"都匀":[26.2582,107.5172],"赤水":[28.5905,105.6986],"仁怀":[27.7989,106.4047],
+"昆明":[24.8801,102.8329],"曲靖":[25.4900,103.7966],"玉溪":[24.3517,102.5451],"保山":[25.1120,99.1671],"昭通":[27.3370,103.7250],"丽江":[26.8721,100.2300],"普洱":[22.8252,100.9667],"临沧":[23.8770,100.0927],"楚雄":[25.0293,101.5439],"蒙自":[23.3662,103.3842],"文山":[23.3694,104.2446],"景洪":[22.0017,100.7979],"大理":[25.6065,100.2679],"芒市":[24.4337,98.5855],"六库":[25.8563,98.8543],"香格里拉":[27.8264,99.7068],"宣威":[26.2178,104.1026],"安宁":[24.9186,102.4780],
+"拉萨":[29.6520,91.1721],"日喀则":[29.2686,88.8852],"昌都":[31.1369,97.1785],"林芝":[29.6491,94.3624],"山南":[29.2369,91.7729],"那曲":[31.4765,92.0524],"狮泉河":[32.5015,80.1050],
+"西安":[34.3416,108.9398],"铜川":[34.8970,108.9451],"宝鸡":[34.3617,107.2371],"咸阳":[34.3298,108.7089],"渭南":[34.4998,109.4998],"延安":[36.5855,109.4906],"汉中":[33.0675,107.0233],"榆林":[38.2854,109.7341],"安康":[32.6900,109.0293],"商洛":[33.8703,109.9398],"兴平":[34.2987,108.4905],"华阴":[34.5661,110.0883],"韩城":[35.4763,110.4429],"神木":[38.8427,110.4993],
+"兰州":[36.0611,103.8343],"嘉峪关":[39.7720,98.2891],"金昌":[38.5160,102.1876],"白银":[36.5447,104.1389],"天水":[34.5809,105.7249],"武威":[37.9283,102.6378],"张掖":[38.9262,100.4496],"平凉":[35.5428,106.6847],"酒泉":[39.7321,98.4941],"庆阳":[35.7061,107.6434],"定西":[35.5806,104.6264],"陇南":[33.3886,104.9217],"临夏":[35.6012,103.2100],"合作":[34.9835,102.9110],"玉门":[40.2917,97.0400],"敦煌":[40.1421,94.6620],
+"西宁":[36.6171,101.7782],"海东":[36.5022,102.1041],"德令哈":[37.3694,97.3693],"玉树":[33.0040,97.0085],"格尔木":[36.4067,94.9032],
+"银川":[38.4872,106.2309],"石嘴山":[38.9849,106.3793],"吴忠":[37.9989,106.1993],"固原":[35.9965,106.2426],"中卫":[37.4999,105.1967],"灵武":[38.0954,106.3401],"青铜峡":[38.0202,106.0753],
+"乌鲁木齐":[43.8256,87.6168],"克拉玛依":[45.5808,84.8894],"吐鲁番":[42.9513,89.1895],"哈密":[42.8185,93.5152],"昌吉":[44.0146,87.3082],"博乐":[44.9060,82.0667],"库尔勒":[41.7640,86.1453],"阿克苏":[41.1673,80.2634],"阿图什":[39.7167,76.1673],"喀什":[39.4704,75.9897],"和田":[37.1104,79.9264],"伊宁":[43.9169,81.3244],"塔城":[46.7453,82.9789],"阿勒泰":[47.8484,88.1396],"石河子":[44.3072,86.0229],"奎屯":[44.4245,84.8894],
+/* ===== 县级市补充（全国全量覆盖：县级市≈390个，此前缺约130个） ===== */
+"辛集":[37.9432,115.2228],"晋州":[38.0340,115.0446],"新乐":[38.3602,114.6903],"遵化":[40.1906,117.9624],"迁安":[40.0117,118.7007],"武安":[36.6945,114.2036],"南宫":[37.3576,115.3903],"沙河":[36.8580,114.5060],"涿州":[39.4898,115.9805],"定州":[38.5158,114.9918],"安国":[38.4164,115.3315],"高碑店":[39.3268,115.8738],"泊头":[38.0836,116.5707],"任丘":[38.7114,116.1033],"黄骅":[38.3704,117.3406],"河间":[38.4463,116.0993],"霸州":[39.1246,116.3986],"三河":[39.9830,117.0781],"深州":[38.0036,115.5602],
+"古交":[37.9038,112.1690],"高平":[35.7969,112.9238],"介休":[37.0264,111.9188],"永济":[34.8656,110.4487],"河津":[35.5884,110.7099],"原平":[38.7322,112.7146],"侯马":[35.6168,111.3706],"霍州":[36.5685,111.7573],"孝义":[37.1463,111.7757],"汾阳":[37.2673,111.7880],
+"满洲里":[49.5983,117.3792],"牙克石":[49.2856,120.7110],"扎兰屯":[48.0138,122.7375],"根河":[50.7824,121.5225],"额尔古纳":[50.2386,119.8242],"丰镇":[40.4365,113.1081],"二连浩特":[43.6448,111.9816],
+"新民":[41.9930,122.8270],"瓦房店":[39.6267,121.9797],"庄河":[39.6888,122.9653],"海城":[40.8536,122.6919],"东港":[39.8689,124.1514],"凤城":[40.4535,124.0702],"凌海":[41.1695,121.3570],"北镇":[41.5959,121.7862],"盖州":[40.4045,122.3546],"大石桥":[40.6347,122.5092],"灯塔":[41.4262,123.3441],"调兵山":[42.4678,123.5671],"开原":[42.5460,124.0414],"北票":[41.8023,120.7694],"凌源":[41.2467,119.4039],"兴城":[40.6165,120.7252],
+"榆树":[44.8260,126.5325],"德惠":[44.5292,125.7066],"蛟河":[43.7239,127.3441],"桦甸":[42.9729,126.7453],"舒兰":[44.4098,126.9494],"磐石":[42.9463,126.0608],"公主岭":[43.5076,124.8206],"双辽":[43.5211,123.5058],"梅河口":[42.5357,125.6805],"集安":[41.1258,126.1928],"洮南":[45.3379,122.7863],"大安":[45.5080,124.2947],"图们":[42.9676,129.8428],"敦化":[43.3733,128.2305],"珲春":[42.8627,130.3659],"龙井":[42.7669,129.4265],"和龙":[42.5469,129.0109],"扶余":[45.2440,126.0428],
+"尚志":[45.2105,127.9738],"五常":[44.9260,127.1607],"双城":[45.3789,126.3070],"讷河":[48.4837,124.8843],"虎林":[45.7667,132.9434],"密山":[45.5308,131.8471],"铁力":[46.9849,128.0316],"同江":[47.6497,132.5132],"富锦":[47.2507,132.0398],"绥芬河":[44.3885,131.1507],"海林":[44.5743,129.3829],"宁安":[44.3394,129.4845],"穆棱":[44.9139,130.5265],"北安":[48.2385,126.5003],"五大连池":[48.5172,126.1969],"安达":[46.4160,125.3219],"肇东":[46.0708,125.9929],"海伦":[47.4517,126.9688],
+"巢湖":[31.6008,117.8639],"桐城":[31.0516,116.9508],"天长":[32.6899,119.0010],"明光":[32.7816,117.9907],"界首":[33.2583,115.3630],"宁国":[30.6257,118.9838],"广德":[30.8941,119.4217],"潜山":[30.6294,116.5822],"无为":[31.3012,117.7544],
+"福清":[25.7207,119.3891],"永安":[26.0676,117.3687],"石狮":[24.7325,118.6385],"晋江":[24.7819,118.5547],"南安":[24.9608,118.3877],"邵武":[27.3375,117.4924],"武夷山":[27.7568,118.0331],"建瓯":[27.0285,118.3029],"漳平":[25.2918,117.4205],"福鼎":[27.3244,120.2165],
+"乐平":[28.9668,117.1294],"瑞昌":[29.6784,115.6776],"共青城":[29.2471,115.7687],"庐山":[29.5592,116.0498],"贵溪":[28.2923,117.2128],"德兴":[28.9468,117.5808],"井冈山":[26.7445,114.2909],
+"青州":[36.6958,118.4795],"诸城":[35.9960,119.4064],"寿光":[36.8584,118.7363],"安丘":[36.4796,119.2099],"高密":[36.3758,119.7621],"昌邑":[36.8540,119.3971],"栖霞":[37.3105,120.8320],"海阳":[36.9775,121.1585],
+"舞钢":[33.2928,113.5160],"汝州":[34.1621,112.8365],"卫辉":[35.3983,114.0633],"辉县":[35.4630,113.8039],"沁阳":[35.0899,112.9445],"孟州":[34.9095,112.7909],"禹州":[34.1405,113.4880],"长葛":[34.2178,113.7707],"林州":[36.0797,113.8219],
+"韶山":[27.9151,112.5269],"洪江":[27.1134,109.8448],
+"连州":[24.7839,112.3807],
+"凭祥":[22.1065,106.7661],"荔浦":[24.4908,110.4039],
+"广汉":[30.9899,104.2829],"什邡":[31.1277,104.1673],"绵竹":[31.3430,104.2190],"华蓥":[30.3899,106.7839],"峨眉山":[29.5484,103.4838],"隆昌":[29.3386,105.2896],"射洪":[30.8715,105.3904],"会理":[26.6567,102.2478],
+"清镇":[26.5607,106.4723],"盘州":[25.7080,104.4703],"福泉":[26.6985,107.5183],"兴仁":[25.4381,105.1925],
+"瑞丽":[24.0106,97.8573],"腾冲":[25.0224,98.4962],"弥勒":[24.4078,103.4328],"个旧":[23.3557,103.1594],"开远":[23.7179,103.2612],
+"彬州":[35.0419,108.0896],
+"阿拉尔":[40.5419,81.2859],"图木舒克":[39.8675,79.0667],"五家渠":[44.1674,87.5432],"铁门关":[41.8273,85.6778],"乌苏":[44.4249,84.6847],"阜康":[44.1582,87.9852],"库车":[41.7182,82.9571]
+};
+
+/* 轨迹文本 → 所在城市：分层匹配，杜绝"上海号码"这类干扰 */
+var HUB_KW = "转运中心|转运场|分拨中心|分拨场|分拣中心|分拣场|集散中心|集散点|集散场|集配站|中转场|中转中心|处理中心|营业部|快递点|服务站|仓储中心|电商仓|交换场";
+var HUB_RE = new RegExp("[\\u4e00-\\u9fa5]{2,6}(?=" + HUB_KW + ")");
+/* 省份简称表：剥掉"四川德阳""广东普宁"这类不带"省"字的前缀 */
+var PROV = "北京|天津|上海|重庆|河北|山西|辽宁|吉林|黑龙江|江苏|浙江|安徽|福建|江西|山东|河南|湖北|湖南|广东|海南|四川|贵州|云南|陕西|甘肃|青海|台湾|内蒙古|广西|西藏|宁夏|新疆|香港|澳门";
+var PROV_RE = new RegExp("^(" + PROV + ")");
+/* 剥掉抓取时混入的动作词与省份前缀：到达/离开/已/正在/快件……（如"件已从广州"→"广州"、"四川德阳"→"德阳"） */
+function stripVerb(s){
+  var prev;
+  do { prev = s;
+    s = s.replace(/^(已经|正在|即将|到达|离开|抵达|进入|装车|卸车|发往|运往|送往|发至|运至|快件|包裹|邮件|货件|您的|件|已|经|在|到|从|将|要|正)/, "");
+    var pm = s.match(PROV_RE);
+    if (pm && s.length - pm[0].length >= 2) s = s.substring(pm[0].length);
+  } while (s !== prev);
+  return s;
+}
+function bestCity(t){
+  t = (t || "").replace(/\s+/g, "");
+  var m, i, s;
+  /* 1) XX市（含"XX省XX市"自动剥省前缀；跳过"超市/商场"误伤） */
+  m = t.match(/[\u4e00-\u9fa5]{2,7}市/g);
+  if (m){
+    for (i = 0; i < m.length; i++){
+      s = stripVerb(m[i].replace(/^[\u4e00-\u9fa5]{1,5}?(省|自治区)/, "").slice(0, -1));
+      if (s.length < 2 || /超$|场$/.test(s)) continue;
+      return s;
+    }
+  }
+  /* 2) 枢纽前缀：漯河转运中心 → 漯河（剥掉动作词；杂前缀时取已知城市命中） */
+  m = t.match(HUB_RE);
+  if (m){
+    s = stripVerb(m[0]);
+    if (s.length >= 2){
+      /* 前缀命中已知城市："苏州园区营业部"→"苏州" */
+      var best = null;
+      for (var name in CITY){
+        if (s.indexOf(name) === 0 && (!best || name.length > best.length)) best = name;
+      }
+      if (best) return best;
+      /* 后缀命中已知城市："开内蒙古赤峰"→"赤峰" */
+      for (var L = 2; L <= 4 && L <= s.length; L++){
+        var suf = s.substr(s.length - L);
+        if (CITY[suf]) return suf;
+      }
+      return s;
+    }
+  }
+  /* 3) XX县（线路可显示，地图无坐标时自动跳过；剥掉动作词） */
+  m = t.match(/[\u4e00-\u9fa5]{2,4}(?=县)/);
+  if (m && !/开发区|新区/.test(m[0])){
+    s = stripVerb(m[0]);
+    if (s.length >= 2) return s;
+  }
+  /* 4) 大城市裸名兜底（"已收取快件，上海"；排除"上海号码"干扰） */
+  for (var name in CITY){
+    i = t.indexOf(name);
+    if (i < 0) continue;
+    if (/号码|号段|热线|专线|电话/.test(t.substr(i + name.length, 2))) continue;
+    return name;
+  }
+  return null;
+}
+function nodeCity(text, loc){ return bestCity((loc ? loc + " " : "") + (text || "")); }
+function destKwIdx(ctx){
+  var m = ctx.match(/(发往|运往|送往|发至|运至)/);
+  return m ? ctx.indexOf(m[0]) : -1;
+}
+function nodeCityOf(nd){
+  var ctx = (nd && nd.context) || "";
+  var k = destKwIdx(ctx);
+  if (k > 0) ctx = ctx.substring(0, k);
+  return bestCity(ctx + " " + ((nd && nd.location) || ""));
+}
+
+/* 电话不再逐条显示：轨迹里剥离号码，统一放到"快递员电话"卡片 */
+function stripPhones(t){
+  return (t||"")
+    .replace(/(联系电话|联系方式|电话)[:：]?\s*1[3-9]\d{9}/g, "")
+    .replace(/1[3-9]\d{9}/g, "")
+    .replace(/，\s*。/g, "。");
+}
+
+/* ================= 查询 ================= */
+var CUR = null, myMap = null, curTab = "q";
+
+function switchTab(t){
+  curTab = t;
+  document.getElementById("pageQuery").classList.toggle("hidden", t!=="q");
+  document.getElementById("pageHistory").classList.toggle("hidden", t!=="h");
+  document.getElementById("tabQ").classList.toggle("on", t==="q");
+  document.getElementById("tabH").classList.toggle("on", t==="h");
+  if (t==="h") renderHistory();
+}
+
+function doQuery(){
+  var no = document.getElementById("no").value.trim();
+  if (!no){ toast("请先输入运单号"); return; }
+  query(no);
+}
+function requery(){ if (CUR && CUR.no) query(CUR.no); }
+
+function query(no){
+  document.getElementById("loading").classList.remove("hidden");
+  hideAll();
+  CUR = { no: no, done: false };
+  /* 转圈时显示已等待秒数，超过30秒如实报错（不让用户干等） */
+  var t0 = Date.now();
+  try { clearInterval(window.__loadTimer); } catch(e){}
+  window.__loadTimer = setInterval(function(){
+    var el = document.getElementById("loadTxt");
+    if (!el || CUR.done) { try { clearInterval(window.__loadTimer); } catch(e){} return; }
+    el.textContent = "正在查询真实轨迹… 已等待 " + Math.floor((Date.now()-t0)/1000) + " 秒";
+  }, 1000);
+  try { window.Android.smartQuery(no, ""); }
+  catch(e){ onSmartResult({code:"",body:null,error:"本地查询引擎异常，请重启APP后重试"}); return; }
+  /* 超时兜底：30秒无回调自动恢复，避免遮罩卡死 */
+  setTimeout(function(){
+    if (CUR && !CUR.done){
+      document.getElementById("loading").classList.add("hidden");
+      showErr("等待30秒无响应，已自动停止");
+    }
+  }, 30000);
+}
+
+/* 通道自检结果：区分"手机连不上通道"和"单号无数据" */
+window.onSelfTest = function(res){
+  var el = document.getElementById("selfTest");
+  if (!el) return;
+  if (res && res.ok){
+    el.innerHTML = '<span style="color:#22AC6D">✅ 通道自检正常</span>（' + (res.detail||"") +
+      '）—— 手机网络没问题，是这个单号本身查不到数据';
+  } else {
+    el.innerHTML = '<span style="color:#F25555">❌ 通道自检失败</span>（' + ((res && res.detail) || "无响应") +
+      '）—— 当前手机网络无法连通查询通道，请切换WiFi/流量后重试';
+  }
+}
+
+function onSmartResult(payload){
+  document.getElementById("loading").classList.add("hidden");
+  if (CUR) CUR.done = true;
+  if (!CUR) CUR = { no: "" };
+  var p = payload || {};
+  var code = p.code || "";
+  var body = null;
+  try { body = (typeof p.body === "string") ? JSON.parse(p.body) : p.body; } catch(e){ body = null; }
+
+  if (!body || !body.data || !body.data.length){
+    showErr(p.error || "");
+    return;
+  }
+  renderResult(code, body);
+}
+
+function hideAll(){
+  document.getElementById("errCard").classList.add("hidden");
+  document.getElementById("resultArea").classList.add("hidden");
+}
+
+function showErr(detail){
+  hideAll();
+  document.getElementById("errCard").classList.remove("hidden");
+  document.getElementById("errMsg").textContent = "未查询到该单号的物流信息";
+  var tips = [];
+  if (detail) tips.push("官方通道返回：" + detail);
+  tips.push("常见原因：① 新单号尚未录入系统，发货后2~6小时才有轨迹；② 部分快递（如安能、顺丰）需配合手机尾号查询；③ 单号有误。");
+  tips.push("本App只显示官方真实轨迹，查不到绝不编造数据。");
+  document.getElementById("errDetail").innerHTML = tips.map(function(t){return "· "+t;}).join("<br>");
+  /* 自动通道自检：立即定位是网络问题还是单号问题 */
+  var st = document.getElementById("selfTest");
+  if (st) st.innerHTML = '<span style="color:#8A94A6">⏳ 正在做通道自检…</span>';
+  try { window.Android.selfTest(); } catch(e){ if (st) st.innerHTML = '<span style="color:#F25555">❌ 无法调用查询引擎</span>'; }
+  window.scrollTo(0,0);
+}
+
+function renderResult(code, body){
+  hideAll();
+  CUR.last = body;
+  var c = comp(body.com || code);
+  var st = STATES[String(body.state)] || STATES["1"];
+
+  /* 横幅 */
+  var banner = document.getElementById("banner");
+  banner.style.background = st.g;
+  document.getElementById("bState").textContent = st.t;
+  document.getElementById("bSub").textContent = st.d;
+  var lg = document.getElementById("bLogo");
+  lg.innerHTML = logoHtml(body.com || code, 40, 10);
+  document.getElementById("bCompany").textContent = c.n;
+  document.getElementById("bNu").textContent = body.nu || CUR.no;
+
+  /* 步骤条 */
+  var cur = st.s;
+  var signed = (st.t === "已签收");
+  var steps = document.getElementById("steps");
+  steps.innerHTML = "";
+  for (var i = 0; i < 4; i++){
+    var d = document.createElement("div");
+    var cls = "step";
+    if (signed || i < cur) cls += " done";
+    if (!signed && i === cur) cls += " cur";
+    if (signed && i === 3) cls += " cur";
+    d.className = cls;
+    d.innerHTML = (i > 0 ? '<div class="step-line"></div>' : '')
+      + '<div class="ico">' + STEP_ICONS[i] + '</div><div class="st">' + STEP_NAMES[i] + '</div>';
+    steps.appendChild(d);
+  }
+
+  /* 最新进展 */
+  var newest = body.data[0];
+  document.getElementById("lText").textContent = newest.context;
+  var updTm = newest.ftime || newest.time || "";
+  document.getElementById("lTime").textContent = updTm;
+  /* 横幅：最后更新时间 */
+  document.getElementById("bUpd").textContent = updTm ? "最后更新：" + updTm : "";
+
+  /* 快递员电话卡：只取揽收/派送相关节点的电话，找不到再取任意节点电话 */
+  var cPhone = "";
+  var phoneRe = /1[3-9]\d{9}/g;
+  for (var pi = 0; pi < body.data.length && !cPhone; pi++){
+    var cx = body.data[pi].context || "";
+    if (/快递员|派送|配送|揽收|取件|上门/.test(cx)){
+      var pm = cx.match(phoneRe);
+      if (pm) cPhone = pm[0];
+    }
+  }
+  for (var pj = 0; pj < body.data.length && !cPhone; pj++){
+    var pm2 = (body.data[pj].context || "").match(phoneRe);
+    if (pm2) cPhone = pm2[0];
+  }
+  var cc = document.getElementById("courierCard");
+  if (cPhone){
+    cc.classList.remove("hidden");
+    document.getElementById("cPhone").textContent = cPhone;
+    CUR.phone = cPhone;
+  } else { cc.classList.add("hidden"); CUR.phone = ""; }
+
+  document.getElementById("resultArea").classList.remove("hidden");
+
+  /* 时间线 */
+  var tl = document.getElementById("timeline");
+  tl.innerHTML = "";
+  body.data.forEach(function(nd, i){
+    var div = document.createElement("div");
+    div.className = "tl-item" + (i===0 ? " first" : "");
+    var city = nodeCityOf(nd);
+    var tm = nd.ftime || nd.time || "";
+    div.innerHTML = '<span class="tl-dot"></span><div class="tl-time">' + tm + '</div>'
+      + '<div class="tl-text">' + stripPhones(nd.context) + (city ? '<br><span class="tl-city">📍 '+city+'</span>' : '') + '</div>';
+    tl.appendChild(div);
+  });
+  document.getElementById("rCount").textContent = "共 " + body.data.length + " 条";
+
+  /* 城市 + 地图：按时间先后构建完整经停站点链（最早→最新）
+   * 已到达站 = "发往"前文本的城市；轨迹里"正在发往下一站XX"的XX = 在途下一站（虚线段） */
+  var reached = [];
+  var incoming = null;
+  body.data.slice().reverse().forEach(function(nd){
+    var ctx = nd.context || "";
+    var tm = nd.ftime || nd.time || "";
+    var k = destKwIdx(ctx);
+    var from = nodeCityOf(nd) || nodeCity(ctx, nd.location);
+    var to = (k > 0) ? nodeCity(ctx.substring(k + 2), null) : null;
+    if (to === from) to = null;
+    if (from){
+      if (incoming && incoming.name === from){
+        reached.push({ name: from, tm: tm, lastTm: tm });   // 在途站正式到达
+        incoming = null;
+      } else {
+        var last = reached[reached.length - 1];
+        if (last && last.name === from){ last.lastTm = tm; }
+        else reached.push({ name: from, tm: tm, lastTm: tm });
+      }
+    }
+    if (to && !reached.some(function(s){ return s.name === to; })
+           && !(incoming && incoming.name === to)){
+      incoming = { name: to, tm: tm };
+    }
+  });
+  var stations = reached.slice();
+  if (incoming) stations.push({ name: incoming.name, tm: incoming.tm, lastTm: incoming.tm, inc: true });
+  var dest = incoming ? incoming.name : "";
+  /* 横幅/芯片用：只取已正式到达的站（在途下一站不算当前位置） */
+  var cities = reached.map(function(s){ return s.name; }).reverse();
+  CUR.stTm = {};
+  stations.forEach(function(s){ CUR.stTm[s.name] = s.lastTm || s.tm || ""; });
+
+  /* 横幅右上：当前位置徽章 */
+  var br = document.getElementById("bRoute");
+  var curCity = cities[0] || "";
+  if (curCity){
+    br.style.display = "inline-block";
+    br.innerHTML = st.t === "已签收" ? "✅ 已到达 " + curCity
+                 : "📍 当前 " + curCity + (dest ? " ➤ " + dest : "");
+  } else br.style.display = "none";
+
+  renderCities(cities, dest);
+  renderRoute(stations);
+  renderMap(stations.map(function(s){ return s.name; }), dest, comp(body.com || code).c);
+
+  saveHistory(code, body);
+  renderHomeRecent();
+  window.scrollTo(0, 0);
+}
+
+/* 运输线路表：第1站(揽收起点) → 经停站 → 当前站，全部列出 */
+function renderRoute(stations){
+  var box = document.getElementById("routeList");
+  var cnt = document.getElementById("rStops");
+  box.innerHTML = "";
+  if (!stations.length){
+    box.innerHTML = '<div style="font-size:12px;color:#B4BDCB;padding:4px 0 8px">轨迹中暂未识别到城市站点</div>';
+    cnt.textContent = "";
+    return;
+  }
+  cnt.textContent = "共 " + stations.length + " 站";
+  stations.forEach(function(s, i){
+    var isStart = (i === 0), isCur = (i === stations.length - 1), isInc = !!s.inc;
+    var d = document.createElement("div");
+    d.className = "rt-item" + (isInc ? " inc" : "");
+    var badge = isInc ? '<span class="rt-b inc">在途 · 发往中</span>'
+              : isStart ? '<span class="rt-b start">起点 · 揽收</span>'
+              : isCur   ? '<span class="rt-b cur">当前所在</span>'
+                        : '<span class="rt-b">经停</span>';
+    var tm = isInc ? s.tm : (isCur ? (s.lastTm || s.tm) : s.tm);
+    d.innerHTML = '<div class="rt-dot">' + (i + 1) + '</div>'
+      + '<div><div class="rt-city">' + s.name + badge + '</div>'
+      + '<div class="rt-tm">' + (isInc ? "发往时间 " : isStart ? "揽收时间 " : isCur ? "最新动态 " : "到达时间 ") + tm + '</div></div>';
+    box.appendChild(d);
+  });
+}
+
+/* 相对时间：这个节点是什么时候更新的（如"3小时前更新"） */
+function agoStr(tm){
+  try {
+    var m = tm.match(/(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/);
+    if (!m) return "";
+    var t = new Date(+m[1], +m[2]-1, +m[3], +m[4], +m[5]).getTime();
+    var min = Math.floor((Date.now() - t) / 60000);
+    if (min < 1) return "刚刚更新";
+    if (min < 60) return min + "分钟前更新";
+    var h = Math.floor(min / 60);
+    if (h < 24) return h + "小时前更新";
+    return Math.floor(h / 24) + "天前更新";
+  } catch(e){ return ""; }
+}
+
+function copyNu(){
+  var t = document.getElementById("bNu").textContent;
+  try { window.Android.copy(t); toast("单号已复制"); } catch(e){}
+}
+
+function callCourier(){
+  if (!CUR || !CUR.phone){ toast("暂无快递员电话"); return; }
+  try { window.Android.callPhone(CUR.phone); }
+  catch(e){ toast("无法拨打电话"); }
+}
+
+function renderCities(cities, dest){
+  var box = document.getElementById("cityChips");
+  box.innerHTML = "";
+  if (!cities.length && !dest){ box.style.display = "none"; return; }
+  box.style.display = "flex";
+  if (cities.length){
+    cities.slice(0, 8).forEach(function(city, i){
+      var s = document.createElement("span");
+      s.className = "chip" + (i===0 ? " cur" : "");
+      s.textContent = (i===0 ? "当前 " : "途经 ") + city;
+      box.appendChild(s);
+    });
+  }
+  if (dest){
+    var s2 = document.createElement("span");
+    s2.className = "chip";
+    s2.style.cssText = "background:#FFF3E5;color:#F5820B";
+    s2.textContent = "🚚 在途 " + dest;
+    box.appendChild(s2);
+  }
+}
+
+/* 地图弹窗附带的站点时间（来自轨迹更新时间） */
+function stTmSuffix(name){
+  try {
+    var tm = CUR && CUR.stTm ? CUR.stTm[name] : "";
+    return tm ? " · 更新于 " + String(tm).slice(5, 16) : "";
+  } catch(e){ return ""; }
+}
+
+function truckHtml(color){
+  return '<div style="filter:drop-shadow(0 4px 7px rgba(15,35,75,.4))">'
+    + '<svg viewBox="0 0 48 34" width="36" height="26">'
+    + '<ellipse cx="24" cy="31.5" rx="17" ry="2.2" fill="rgba(15,35,75,.20)"/>'
+    + '<rect x="2.5" y="6" width="25.5" height="15.5" rx="2.5" fill="#FFFFFF"/>'
+    + '<rect x="5" y="8.5" width="20.5" height="4.5" rx="1.2" fill="' + color + '" opacity=".9"/>'
+    + '<rect x="5" y="15" width="12" height="3" rx="1.2" fill="' + color + '" opacity=".45"/>'
+    + '<path d="M28 11.5h9.8l6.2 6.6V22.5H28z" fill="#FFFFFF"/>'
+    + '<path d="M30.8 13.8h5.8l3.8 4H30.8z" fill="' + color + '"/>'
+    + '<circle cx="11" cy="24.8" r="4.8" fill="#26334D"/><circle cx="11" cy="24.8" r="2" fill="#FFFFFF"/>'
+    + '<circle cx="35.5" cy="24.8" r="4.8" fill="#26334D"/><circle cx="35.5" cy="24.8" r="2" fill="#FFFFFF"/>'
+    + '</svg></div>';
+}
+
+function renderMap(cities, dest, color){
+  var mapEl = document.getElementById("map");
+  var fb = document.getElementById("mapFallback");
+  color = color || "#2D6AE3";
+  if (myMap){ try { myMap.remove(); } catch(e){} myMap = null; }
+
+  var route = cities.slice();          // 已按时间先后排列：最早(揽收) → 最新(当前)
+  if (dest && route.indexOf(dest) < 0) route.push(dest);
+  var pairs = [];
+  route.forEach(function(c){ if (CITY[c]) pairs.push({ name: c, ll: CITY[c] }); });
+  var hasDest = !!(dest && pairs.length && pairs[pairs.length-1].name === dest);
+
+  if (typeof L === "undefined" || !pairs.length){
+    mapEl.classList.add("hidden"); fb.classList.remove("hidden");
+    document.getElementById("mapFallbackText").textContent = cities.length
+      ? ("当前位置：" + cities[cities.length-1] + (dest ? " · 目的地：" + dest + "（地图暂不可用）" : "（地图暂不可用）"))
+      : "轨迹中暂未识别到城市信息";
+    return;
+  }
+  mapEl.classList.remove("hidden"); fb.classList.add("hidden");
+  try {
+    myMap = L.map("map", { zoomControl:false, attributionControl:false, scrollWheelZoom:false });
+    L.tileLayer("https://webrd0{s}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=8&x={x}&y={y}&z={z}",
+      { subdomains:["1","2","3","4"], maxZoom:18 }).addTo(myMap);
+
+    var curIdx = hasDest ? pairs.length - 2 : pairs.length - 1;   // 当前位置下标
+    var all = pairs.map(function(p){ return p.ll; });
+
+    /* 节点标记（pill 用 transform 居中，避免偏移） */
+    pairs.forEach(function(p, i){
+      var ll = p.ll;
+      if (i === 0 && pairs.length > 1){
+        var oIcon = L.divIcon({ className:"", iconSize:[0,0], html:
+          '<div style="transform:translate(-50%,-50%);background:linear-gradient(135deg,#1C9A5F,#3BC485);color:#fff;'
+          + 'font-size:11px;font-weight:700;padding:4px 11px;border-radius:99px;white-space:nowrap;'
+          + 'box-shadow:0 2px 8px rgba(0,0,0,.3)">起点 '+p.name+'</div>' });
+        L.marker(ll, { icon:oIcon }).addTo(myMap);
+      } else if (hasDest && i === pairs.length - 1){
+        var dIcon = L.divIcon({ className:"", iconSize:[0,0], html:
+          '<div style="transform:translate(-50%,-50%);background:linear-gradient(135deg,#F5820B,#FFB25E);color:#fff;'
+          + 'font-size:11px;font-weight:700;padding:4px 11px;border-radius:99px;white-space:nowrap;'
+          + 'box-shadow:0 2px 8px rgba(0,0,0,.3)">🚚 下一站 '+p.name+'</div>' });
+        L.marker(ll, { icon:dIcon }).addTo(myMap);
+      } else if (i !== curIdx){
+        var cIcon = L.divIcon({ className:"", html:
+          '<div style="width:16px;height:16px;border-radius:50%;background:#fff;border:3px solid '+color+';'
+          + 'box-shadow:0 1px 6px rgba(30,79,184,.4)"></div>', iconSize:[16,16], iconAnchor:[8,8] });
+        L.marker(ll, { icon:cIcon }).addTo(myMap).bindPopup("第" + (i+1) + "站 · 经停 " + p.name + stTmSuffix(p.name));
+      }
+    });
+
+    /* 已走路段实线 + 未完成路段虚线 */
+    if (pairs.length > 1){
+      var donePts = pairs.slice(0, curIdx + 1).map(function(p){ return p.ll; });
+      if (donePts.length > 1)
+        L.polyline(donePts, { color:color, weight:4, opacity:.85 }).addTo(myMap);
+      if (hasDest){
+        L.polyline([pairs[curIdx].ll, pairs[pairs.length-1].ll],
+          { color:color, weight:3.5, dashArray:"8 8", opacity:.6 }).addTo(myMap);
+      }
+    }
+
+    /* 当前位置脉冲点 + 小车（所有快递公司统一展示） */
+    var curLL = pairs[curIdx].ll;
+    L.marker(curLL, { icon: L.divIcon({ className:"", html:
+      '<div style="width:16px;height:16px;border-radius:50%;background:'+color+';border:3px solid #fff;'
+      + 'box-shadow:0 1px 8px rgba(30,79,184,.5)"></div>', iconSize:[16,16], iconAnchor:[8,8] }),
+      zIndexOffset: 100 }).addTo(myMap).bindPopup("📦 当前位置 · " + pairs[curIdx].name + stTmSuffix(pairs[curIdx].name));
+
+    var truckIcon = L.divIcon({ className:"", html: truckHtml(color), iconSize:[48,42], iconAnchor:[24,26] });
+    var truck = L.marker(curLL, { icon: truckIcon, zIndexOffset: 600 }).addTo(myMap)
+                 .bindPopup("🚚 快件运输中 · " + pairs[curIdx].name + stTmSuffix(pairs[curIdx].name));
+
+    if (pairs.length > 1){
+      myMap.fitBounds(all, { padding:[58,58] });
+      /* 小车从起点沿轨迹滚动到当前位置 */
+      var path = pairs.slice(0, curIdx + 1).map(function(p){ return p.ll; });
+      if (path.length > 1){
+        var t0 = null;
+        var DUR = Math.min(9000, 2600 * (path.length - 1));
+        function ease(t){ return t < .5 ? 2*t*t : 1 - Math.pow(-2*t + 2, 2) / 2; }
+        function posAt(k){
+          var f = k * (path.length - 1);
+          var i = Math.min(Math.floor(f), path.length - 2);
+          var fr = f - i, a = path[i], b = path[i + 1];
+          return [a[0] + (b[0]-a[0])*fr, a[1] + (b[1]-a[1])*fr];
+        }
+        truck.setLatLng(path[0]);
+        function step(ts){
+          if (t0 === null) t0 = ts;
+          var k = Math.min(1, (ts - t0) / DUR);
+          truck.setLatLng(posAt(ease(k)));
+          if (k < 1) window.requestAnimationFrame(step);
+        }
+        window.requestAnimationFrame(step);
+      }
+    } else {
+      myMap.setView(curLL, 10);
+    }
+    setTimeout(function(){ try { myMap.invalidateSize(); } catch(e){} }, 200);
+  } catch(e){
+    mapEl.classList.add("hidden"); fb.classList.remove("hidden");
+    document.getElementById("mapFallbackText").textContent = "当前位置：" + cities[0] + "（地图加载失败）";
+  }
+}
+
+/* ================= 历史 ================= */
+function histKey(){ return "yht_history_v2"; }
+function loadHist(){ try { return JSON.parse(localStorage.getItem(histKey()) || "[]"); } catch(e){ return []; } }
+function saveHistory(code, body){
+  var c = comp(body.com || code);
+  var st = STATES[String(body.state)] || STATES["1"];
+  var list = loadHist().filter(function(x){ return x.no !== (body.nu || CUR.no); });
+  list.unshift({ no: body.nu || CUR.no, com: body.com || code, name: c.n, s: c.s, col: c.c,
+                 state: st.t, col2: st.c, time: (body.data[0].ftime || body.data[0].time || "").slice(0,16) });
+  if (list.length > 30) list.length = 30;
+  try { localStorage.setItem(histKey(), JSON.stringify(list)); } catch(e){}
+}
+function renderHistory(){
+  var list = loadHist();
+  var box = document.getElementById("historyList");
+  document.getElementById("historyEmpty").style.display = list.length ? "none" : "block";
+  box.innerHTML = "";
+  list.forEach(function(h, i){
+    var div = document.createElement("div");
+    div.className = "h-item";
+    div.onclick = function(){ if (Date.now() - (window.__justCopied||0) < 800) return; switchTab("q"); document.getElementById("no").value = h.no; query(h.no); };
+    div.innerHTML = logoHtml(h.com, 42, 12)
+      + '<div class="h-mid"><div class="h-no">' + h.no + '</div>'
+      + '<div class="h-meta">' + h.name + " · " + (h.time || "") + '</div></div>'
+      + '<span class="h-st" style="color:' + h.col2 + ';background:' + h.col2 + '1A">' + h.state + '</span>'
+      + '<button class="h-del" onclick="delHist(' + i + ',event)">✕</button>';
+    box.appendChild(div);
+  });
+}
+function delHist(i, ev){
+  if (ev) ev.stopPropagation();
+  var list = loadHist(); list.splice(i, 1);
+  try { localStorage.setItem(histKey(), JSON.stringify(list)); } catch(e){}
+  renderHistory(); renderHomeRecent(); toast("已删除");
+}
+function clearHistory(){
+  try { localStorage.removeItem(histKey()); } catch(e){}
+  renderHistory(); renderHomeRecent(); toast("历史记录已清空");
+}
+
+/* ================= 分享 / 复制 ================= */
+function trackText(){
+  if (!CUR || !CUR.last) return "";
+  var b = CUR.last, c = comp(b.com || "");
+  var lines = ["【亿慧通】运单轨迹", "承运商：" + c.n, "运单号：" + (b.nu || ""), ""];
+  b.data.forEach(function(nd, i){
+    lines.push((i===0 ? "◉ 最新 " : "· ") + (nd.ftime || nd.time || "") + "  " + nd.context);
+  });
+  var city = nodeCity(b.data[0].context, b.data[0].location);
+  if (city) lines.push("", "📍 当前到达城市：" + city);
+  lines.push("", "—— 亿慧通 · 全国物流 · 电池邮寄");
+  return lines.join("\n");
+}
+function shareTrack(){
+  var t = trackText();
+  if (!t){ toast("暂无可分享的轨迹"); return; }
+  try { window.Android.share(t); } catch(e){ toast("分享失败"); }
+}
+function copyTrack(){
+  var t = trackText();
+  if (!t){ toast("暂无可复制的内容"); return; }
+  try { window.Android.copy(t); toast("已复制"); } catch(e){ toast("复制失败"); }
+}
+
+/* ================= 首页内容 ================= */
+var HOME_COMS = ["jd","shunfeng","zhongtong","yuantong","yunda","shentong","ems","jtexpress","debangkuaidi","annengwuliu","huitongkuaidi","youzhengguonei"];
+function renderCoGrid(){
+  var grid = document.getElementById("coGrid");
+  grid.innerHTML = "";
+  HOME_COMS.forEach(function(code){
+    var c = comp(code);
+    var d = document.createElement("div");
+    d.className = "co-item";
+    d.onclick = function(){
+      document.getElementById("no").value = "";
+      document.getElementById("no").focus();
+      document.getElementById("no").placeholder = "输入" + c.n + "运单号";
+      window.scrollTo(0,0);
+    };
+    var logo = c.img
+      ? '<img src="'+c.img+'" alt="'+c.n+'" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'flex\'">'
+        + '<span class="co-fb" style="display:none;background:'+c.c+'">'+c.s+'</span>'
+      : '<span class="co-fb" style="background:'+c.c+'">'+c.s+'</span>';
+    d.innerHTML = logo + '<div class="co-n">'+c.n.replace("中国邮政EMS","邮政EMS")+'</div>';
+    grid.appendChild(d);
+  });
+}
+function renderHomeRecent(){
+  var list = loadHist().slice(0, 3);
+  var wrap = document.getElementById("homeRecent");
+  if (!list.length){ wrap.classList.add("hidden"); return; }
+  wrap.classList.remove("hidden");
+  var box = document.getElementById("homeRecentList");
+  box.innerHTML = "";
+  list.forEach(function(h, i){
+    var div = document.createElement("div");
+    div.className = "h-item";
+    div.onclick = function(){ if (Date.now() - (window.__justCopied||0) < 800) return; document.getElementById("no").value = h.no; query(h.no); };
+    div.innerHTML = logoHtml(h.com, 38, 10)
+      + '<div class="h-mid"><div class="h-no">' + h.no + '</div>'
+      + '<div class="h-meta">' + h.name + " · " + (h.time || "") + '</div></div>'
+      + '<span class="h-st" style="color:' + h.col2 + ';background:' + h.col2 + '1A">' + h.state + '</span>';
+    box.appendChild(div);
+  });
+}
+renderCoGrid();
+renderHomeRecent();
+
+/* ================= 工具 ================= */
+var toastTimer = null;
+function toast(msg){
+  var t = document.getElementById("toast");
+  t.textContent = msg; t.style.display = "block";
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ t.style.display = "none"; }, 1800);
+}
+document.getElementById("no").addEventListener("keydown", function(e){ if (e.key === "Enter") doQuery(); });
+/* 长按单号 → 直接复制（原生手感，无需点击复制按钮） */
+document.addEventListener("contextmenu", function(e){
+  var el = e.target;
+  while (el && el !== document.body){
+    if (el.classList && (el.classList.contains("h-no") || el.id === "bNu" || (el.classList && el.classList.contains("b-nu")))){
+      var t = (el.id === "bNu" ? el.textContent : el.textContent || "").trim();
+      if (el.id === "bNu") t = t.replace(/复制$/, "").trim();
+      if (t){
+        try { window.Android.copy(t); toast("已复制：" + t); } catch(e2){}
+        window.__justCopied = Date.now();
+        e.preventDefault();
+      }
+      return;
+    }
+    el = el.parentNode;
+  }
+});
+(function(){ var d = new Date(); var el = document.getElementById("today");
+  if (el) el.textContent = (d.getMonth()+1) + "月" + d.getDate() + "日"; })();
+renderHistory();
+</script>
+</body>
+</html>
