@@ -7,7 +7,7 @@ final class QueryEngine {
 
     static let shared = QueryEngine()
 
-    private let uapiKey = "uapi-vb6w95m_g_5uDlpfeGSBflpcGcO3Z2ZDugjoMfIq"
+    private let uapiKey = KeyProvider.key
 
     private let ua = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) " +
         "AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1"
