@@ -45,7 +45,7 @@ jobs:
       - name: Package IPA
         run: |
           mkdir -p Payload
-          cp -R ios/build/Build/Products/Release-iphoneos/Yihuitong.app Payload/
+          cp -R build/Build/Products/Release-iphoneos/Yihuitong.app Payload/
           zip -qry Yihuitong-unsigned.ipa Payload
           ls -lh Yihuitong-unsigned.ipa
 
