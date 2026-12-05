@@ -13,7 +13,6 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Inject UAPI key (from repo secret)
-        working-directory: ios
         run: |
           python3 - <<'PY'
           import pathlib
@@ -29,11 +28,9 @@ jobs:
         run: brew install xcodegen
 
       - name: Generate Xcode project
-        working-directory: ios
         run: xcodegen generate
 
       - name: Build unsigned IPA (device, arm64)
-        working-directory: ios
         run: |
           xcodebuild -project Yihuitong.xcodeproj \
             -scheme Yihuitong \
