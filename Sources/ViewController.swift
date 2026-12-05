@@ -76,8 +76,7 @@ final class ViewController: UIViewController, WKScriptMessageHandler {
                 let detail = ok
                     ? "通道正常（测试单号返回\(self.countTracks(result!))条轨迹）"
                     : (error ?? "无响应")
-                self.respond(window: "window.onSelfTest",
-                             json: ["ok": ok, "detail": detail])
+                self.respond(json: ["ok": ok, "detail": detail], window: "window.onSelfTest")
             }
         case "share":
             let vc = UIActivityViewController(activityItems: [text], applicationActivities: nil)

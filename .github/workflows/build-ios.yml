@@ -40,7 +40,7 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
-            build | tail -30
+            build | tail -30; exit ${PIPESTATUS[0]}
 
       - name: Package IPA
         run: |
