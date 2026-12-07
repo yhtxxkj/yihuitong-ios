@@ -1192,7 +1192,7 @@ function showResultView(stage, d){
       + '<button class="oa-copy" onclick="copyText(\'' + escAttr(no) + '\')">📋 复制单号</button>'
       + '</div>'
       + '<div class="order-acts">'
-      + '<button class="oa-back" onclick="resetShip(false)">◀️ 返回</button>'
+      + '<button class="oa-back" onclick="resetShipAll()">◀️ 返回</button>'
       + '<button class="oa-again" onclick="resetShip(true)">🔄 再来一单</button>'
       + '</div>';
   } else if (stage === "duplicate"){
@@ -1259,6 +1259,17 @@ function resetShip(keepSender){
     });
     toast("寄件人信息已保留，请填写收件人");
   }
+}
+/* 下单成功后点"返回"：清空全部下单信息，下次从零重填（保留服务器设置） */
+function resetShipAll(){
+  resetShip(false);
+  ["sName1","sPhone1","sAddr1","sName2","sPhone2","sAddr2","sWeight","sRemark"].forEach(function(id){
+    var e = document.getElementById(id); if (e) e.value = "";
+  });
+  SHIP.prods = ["锂电池"];
+  SHIP.remarkTouched = false;
+  syncProdUi();
+  toast("已清空全部下单信息，请重新填写");
 }
 
 /* ---- 演示模式 ---- */
