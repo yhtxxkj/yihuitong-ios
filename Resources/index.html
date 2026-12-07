@@ -175,6 +175,9 @@ input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:d
 /* 下单记录卡片（白皮书3.3） */
 .od-card{background:#F9FBFE;border:1px solid #EEF2F8;border-radius:12px;padding:12px 14px;margin:8px 0;cursor:pointer}
 .od-card:active{background:#F0F4FB}
+/* 撤销按钮（仅待接单/待开单显示） */
+.cancel-btn{border:1px solid #FFD0D0;background:#FFF5F5;color:#E23C3C;font-size:11px;font-weight:700;padding:4px 10px;border-radius:99px;font-family:inherit;flex-shrink:0}
+.cancel-btn:active{background:#FFE5E5}
 /* 下单结果卡 */
 .order-res{background:linear-gradient(135deg,#1C9A5F,#3BC485);border-radius:16px;margin:14px; padding:20px;color:#fff;box-shadow:0 6px 18px rgba(28,154,95,.28)}
 .order-res .or-t{font-size:15px;font-weight:800;display:flex;align-items:center;gap:7px}
@@ -349,7 +352,7 @@ input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:d
     <div class="co-more">更多快递公司持续接入中…</div>
   </div>
 
-  <div class="foot">亿慧通 v3.5.4 · 数据来源：亿慧通官方数据</div>
+  <div class="foot">亿慧通 v3.5.5 · 数据来源：亿慧通官方数据</div>
 </div>
 
 <!-- ============ 历史页 ============ -->
@@ -1199,14 +1202,92 @@ function orderCardHtml(o, i, demo){
   var meta = [];
   if (o.weight) meta.push(escHtml(String(o.weight)) + "kg");
   if (o.product_type) meta.push(escHtml(o.product_type));
+  /* 只有待接单/待开单可撤（API文档§4：已开单/已撤销门户会拒绝） */
+  var canCancel = /待接单|待开单/.test(o.status || "");
+  var cancelBtn = canCancel
+    ? '<button class="cancel-btn" onclick="cancelOrder(' + i + ',' + demo + ',event)">撤销</button>' : '';
   return '<div class="od-card" onclick="showOrderDetail(' + i + ',' + demo + ')">'
     + '<div style="display:flex;align-items:center;gap:8px">'
     + '<div style="font-weight:800;font-size:14px;color:var(--ink);flex:1">' + (no ? escHtml(no) : '<span style="color:#AEB8C8">运单号生成中…</span>') + '</div>'
-    + ordBadge(o.status) + '</div>'
+    + cancelBtn + ordBadge(o.status) + '</div>'
     + '<div style="font-size:12px;color:#5A6B84;margin-top:5px">' + escHtml(o.sender_name||"") + ' → ' + escHtml(o.receiver_name||"") + '</div>'
     + '<div style="font-size:11px;color:#8A94A6;margin-top:4px">' + meta.join(" · ")
     + '<span style="float:right;font-weight:700;color:var(--ink)">' + cost + '</span></div>'
     + '<div id="odDetail' + i + '"></div></div>';
+}
+/** 撤销订单：弹确认框 → POST /api/v1/cancel（API文档§4） */
+function cancelOrder(i, demo, ev){
+  if (ev) ev.stopPropagation(); /* 不要触发卡片展开详情 */
+  var o = (demo ? (window.__demoOrders||[])[i] : (window.__orders||[])[i]);
+  if (!o){ toast("订单数据未加载，请刷新后重试"); return; }
+  var key = o.order_no || o.waybill || "";
+  if (!key){ toast("该单没有订单号/运单号，无法撤销"); return; }
+  var ov = document.createElement("div");
+  ov.style.cssText = "position:fixed;inset:0;background:rgba(20,28,44,.55);z-index:999;display:flex;align-items:center;justify-content:center;padding:20px";
+  ov.innerHTML = '<div style="background:#fff;border-radius:18px;width:100%;max-width:420px;overflow:hidden;box-shadow:0 12px 40px rgba(20,28,44,.25)">'
+    + '<div style="background:linear-gradient(135deg,#E23C3C,#FF7B6B);padding:16px 18px 14px;color:#fff">'
+    +   '<div style="font-weight:800;font-size:15.5px">⚠ 撤销订单</div>'
+    +   '<div style="font-size:11px;opacity:.9;margin-top:4px">' + escHtml(key) + (o.waybill ? ' · ' + escHtml(o.waybill) : '') + '</div>'
+    + '</div>'
+    + '<div style="padding:16px 18px 18px">'
+    +   '<div style="font-size:12px;color:#8A94A6;margin-bottom:8px">撤销后门户会取消该单；<b style="color:#E23C3C">只有待接单/待开单可撤</b>，已开单的会被门户拒绝。</div>'
+    +   '<div style="font-size:12px;font-weight:700;margin-bottom:6px">取消类型</div>'
+    +   '<div class="f-seg" style="flex-wrap:wrap" id="cancelType">'
+    +     '<button type="button" class="sel" data-ct="客户原因" onclick="segPickData(this)">客户原因</button>'
+    +     '<button type="button" data-ct="信息填写错误" onclick="segPickData(this)">信息填写错误</button>'
+    +     '<button type="button" data-ct="重复下单" onclick="segPickData(this)">重复下单</button>'
+    +     '<button type="button" data-ct="其他" onclick="segPickData(this)">其他</button></div>'
+    +   '<div style="font-size:12px;font-weight:700;margin:12px 0 6px">取消原因（可选）</div>'
+    +   '<input id="cancelReason" type="text" placeholder="如：客户要求改地址" style="width:100%;border:1.5px solid #D8E0EC;border-radius:10px;padding:10px 12px;font-size:13px;box-sizing:border-box">'
+    +   '<div style="display:flex;gap:10px;margin-top:16px">'
+    +     '<button class="oa-c" style="flex:1;margin:0;padding:12px" onclick="this.closest(\'div[style*=fixed]\').remove()">再想想</button>'
+    +     '<button class="ship-submit" style="flex:1.6;margin:0;padding:12px;border-radius:12px;background:linear-gradient(135deg,#E23C3C,#FF7B6B);box-shadow:0 6px 16px rgba(226,60,60,.28)" id="cancelGo">确认撤销</button>'
+    +   '</div></div></div>';
+  document.body.appendChild(ov);
+  ov.addEventListener("click", function(e){ if (e.target === ov) ov.remove(); });
+  ov.querySelector("#cancelGo").onclick = function(){
+    var sel = ov.querySelector(".f-seg button.sel");
+    var ctype = sel ? sel.getAttribute("data-ct") : "客户原因";
+    var reason = (ov.querySelector("#cancelReason").value || "").trim();
+    ov.remove();
+    doCancel(key, ctype, reason, demo, i);
+  };
+}
+/** 供弹窗内按钮切换选中态 */
+function segPickData(btn){
+  var sibs = btn.parentNode.querySelectorAll("button");
+  for (var i=0;i<sibs.length;i++) sibs[i].classList.remove("sel");
+  btn.classList.add("sel");
+}
+function doCancel(key, ctype, reason, demo, i){
+  if (demo){
+    /* 演示模式：本地把状态改成已撤销 */
+    var list = [];
+    try { list = JSON.parse(localStorage.getItem("yht_demo_orders") || "[]"); } catch(e){}
+    if (list[i]){ list[i].status = "已撤销"; list[i].cancel_reason = reason || ctype; }
+    try { localStorage.setItem("yht_demo_orders", JSON.stringify(list)); } catch(e){}
+    toast("已撤销（演示数据）");
+    loadMyOrders();
+    return;
+  }
+  var srv = shipSrv();
+  if (!srv.base || !srv.key){ toast("请先到「我的」页保存服务地址和API密钥"); switchTab("h"); return; }
+  var payload = { cancel_type:ctype, cancel_reason:reason, caller:srv.caller, wait:true };
+  if (/^DQJ/i.test(key)) payload.order_no = key; else payload.waybill = key;
+  showLoading("正在撤销订单…");
+  httpJson("POST", srv.base + "/api/v1/cancel", srv.key, payload, "cn" + (Date.now()%1000), function(r){
+    hideLoading();
+    if (!r.ok){ toast("撤销失败：" + r.error); return; }
+    var resp = parseLoose(r.body);
+    var d = resp && resp.data ? resp.data : resp;
+    if (resp && resp.ok === false){ toast("撤销失败：" + ((resp.error && resp.error.message) || "门户拒绝")); return; }
+    if (d && d.status === "success"){
+      toast("✅ 订单已撤销：" + (d.message || key));
+      loadMyOrders(true);
+    } else {
+      toast("撤销未成功：" + ((d && d.message) || "门户拒绝了撤销请求（可能已开单）"));
+    }
+  });
 }
 /** 订单详情（白皮书3.4：GET /api/v1/orders/<单号>，内嵌展开） */
 function showOrderDetail(i, demo){
