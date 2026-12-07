@@ -349,7 +349,7 @@ input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:d
     <div class="co-more">更多快递公司持续接入中…</div>
   </div>
 
-  <div class="foot">亿慧通 v3.5.1 · 数据来源：亿慧通官方数据</div>
+  <div class="foot">亿慧通 v3.5.3 · 数据来源：亿慧通官方数据</div>
 </div>
 
 <!-- ============ 历史页 ============ -->
@@ -437,9 +437,9 @@ input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:d
         <div class="f-row"><span class="f-lab">重量</span><input id="sWeight" type="number" step="0.1" placeholder="20"><span style="font-size:12px;color:#8A94A6">kg</span></div>
         <div class="f-row"><span class="f-lab">产品名称</span>
           <input id="sProdName" type="text" placeholder="自定义产品名，如：锂电池" style="max-width:130px">
-          <div class="f-seg" style="flex-wrap:wrap"><button type="button" class="sel" onclick="pickProd('锂电池')">锂电池</button><button type="button" onclick="pickProd('锂电池电子产品')">电子</button><button type="button" onclick="pickProd('铅酸电池')">铅酸</button><button type="button" onclick="pickProd('普通货物')">普货</button></div>
+          <div class="f-seg" style="flex-wrap:wrap"><button type="button" class="sel" onclick="pickProd('锂电池')">锂电池</button><button type="button" onclick="pickProd('电子产品')">电子产品</button><button type="button" onclick="pickProd('铅酸电池')">铅酸电池</button><button type="button" onclick="pickProd('普通货物')">普货</button></div>
         </div>
-        <div class="f-row"><span class="f-lab">商品备注</span><input id="sRemark" type="text" placeholder="必填，随产品名自动生成，可改"></div>
+        <div class="f-row"><span class="f-lab">商品备注</span><input id="sRemark" type="text" placeholder="必填；点产品自动生成，可手改" oninput="SHIP.remarkTouched=true"><button class="paste-btn" style="flex-shrink:0;margin-left:8px" onclick="saveRemark()">💾 保存</button></div>
       </div>
     </div>
     <div class="ship-tip">
@@ -449,7 +449,7 @@ input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:d
     </div>
 
     <div style="display:flex;gap:10px;padding:0 14px;margin-top:14px">
-      <button class="oa-c" style="flex:1;margin:0;padding:13px" onclick="quoteOrder()">💰 查价格</button>
+      <button class="ship-submit" style="flex:1;margin:0;padding:13px;background:linear-gradient(135deg,#F5820B,#FFA245);box-shadow:0 6px 16px rgba(245,130,11,.28)" onclick="quoteOrder()">💰 查价格</button>
       <button class="ship-submit" style="flex:1.6;margin:0;padding:13px" onclick="submitOrder()">📦 立即下单</button>
     </div>
     <div class="foot" style="text-align:center;font-size:10px;color:#B4BDCB;padding:14px 0 30px">亿慧通物流 · 电池邮寄专线</div>
@@ -666,7 +666,7 @@ function switchTab(t){
 }
 
 /* ================= 下单（安能远程下单API · 前端白皮书v1.0实现） ================= */
-var SHIP = { crid:"", submitting:false, demo:true, lastPayload:"" };
+var SHIP = { crid:"", submitting:false, demo:true, lastPayload:"", prods:["锂电池"], remarkTouched:false };
 /* 白皮书6：状态徽标配色（未知值灰蓝显示原文） */
 var ORD_ST = {
   "待接单":["待接单","#2D6AE3"], "待开单":["待开单","#2D6AE3"],
@@ -692,9 +692,21 @@ function restoreSettings(){
     var demo = localStorage.getItem("yht_demo");
     SHIP.demo = (demo === null) ? true : (demo === "1");
     var de = document.getElementById("sDemo"); if (de) de.checked = SHIP.demo;
-    /* 产品名默认锂电池 */
-    var pn = document.getElementById("sProdName");
-    if (pn && !pn.value) pn.value = localStorage.getItem("yht_prod") || "锂电池";
+    /* 已保存的备注 → 直接带出，不自动覆盖 */
+    var savedRemark = localStorage.getItem("yht_remark");
+    if (savedRemark){
+      SHIP.remarkTouched = true;
+      var rk = document.getElementById("sRemark");
+      if (rk && !rk.value) rk.value = savedRemark;
+    }
+    /* 产品多选恢复（兼容旧的单选存储） */
+    var savedProd = localStorage.getItem("yht_prod");
+    if (savedProd && !SHIP.prodsSynced){
+      var arr = savedProd.split(/[、,，\s]+/).filter(function(x){ return x; });
+      if (arr.length) SHIP.prods = arr;
+      SHIP.prodsSynced = true;
+    }
+    syncProdUi();
   } catch(e){}
 }
 function saveSettings(manual){
@@ -793,22 +805,44 @@ function parseContact(txt){
 }
 
 /* ---- 表单：产品名自定义 → 商品备注 ---- */
+/* 产品多选：点一下选中、再点一下取消，多个产品用"、"拼接，互不覆盖 */
 function pickProd(name){
+  var i = SHIP.prods.indexOf(name);
+  if (i >= 0){
+    if (SHIP.prods.length === 1) return; /* 至少保留一个产品 */
+    SHIP.prods.splice(i, 1);
+  } else {
+    /* 选了普货就取消电池类，选电池类就取消普货 */
+    if (name === "普通货物"){ SHIP.prods = ["普通货物"]; }
+    else { SHIP.prods = SHIP.prods.filter(function(x){ return x !== "普通货物"; }); SHIP.prods.push(name); }
+  }
+  syncProdUi();
+  applyProdRemark();
+}
+function syncProdUi(){
   var pn = document.getElementById("sProdName");
-  if (pn) pn.value = name;
-  /* chip选中状态跟随当前产品名 */
+  if (pn) pn.value = SHIP.prods.join("、");
   var chips = document.querySelectorAll(".f-seg button[onclick^='pickProd']");
   for (var i=0;i<chips.length;i++){
     var m = chips[i].getAttribute("onclick").match(/pickProd\('([^']+)'\)/);
-    chips[i].classList.toggle("sel", !!m && m[1] === name);
+    chips[i].classList.toggle("sel", !!m && SHIP.prods.indexOf(m[1]) >= 0);
   }
-  applyProdRemark();
 }
 function applyProdRemark(){
-  var pn = document.getElementById("sProdName"), rk = document.getElementById("sRemark");
-  if (!pn || !rk) return;
-  var name = pn.value.trim() || "锂电池";
-  rk.value = name.indexOf("电池") >= 0 ? (name + "，内含电池，需按电池件运输") : (name + "，普通货物轻拿轻放");
+  var rk = document.getElementById("sRemark");
+  if (!rk) return;
+  /* 手改过或有保存过的备注 → 不自动覆盖 */
+  if (SHIP.remarkTouched) return;
+  var name = SHIP.prods.join("、") || "锂电池";
+  rk.value = (name.indexOf("电池") >= 0 || name.indexOf("电子产品") >= 0) ? (name + "，内含电池，需按电池件运输") : (name + "，普通货物轻拿轻放");
+}
+/* 保存当前备注为默认：以后每次打开自动带出，不再被自动生成覆盖 */
+function saveRemark(){
+  var rk = document.getElementById("sRemark");
+  if (!rk || !rk.value.trim()){ toast("备注是空的，先填写再保存"); return; }
+  SHIP.remarkTouched = true;
+  try { localStorage.setItem("yht_remark", rk.value.trim()); } catch(e){}
+  toast("备注已保存，以后下单自动带出");
 }
 
 /** 白皮书5：下单/查价共用请求体（8业务字段+caller+幂等键，wait:false异步） */
