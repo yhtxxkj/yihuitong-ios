@@ -692,7 +692,7 @@ function switchTab(t){
 }
 
 /* ================= 下单（安能远程下单API · 前端白皮书v1.0实现） ================= */
-var SHIP = { crid:"", submitting:false, demo:true, lastPayload:"", prods:["锂电池"], remarkTouched:false };
+var SHIP = { crid:"", submitting:false, abortWait:false, demo:true, lastPayload:"", prods:["锂电池"], remarkTouched:false };
 /* 白皮书6：状态徽标配色（未知值灰蓝显示原文） */
 var ORD_ST = {
   "待接单":["待接单","#2D6AE3"], "待开单":["待开单","#2D6AE3"],
@@ -1037,6 +1037,7 @@ function submitOrder(){
   SHIP.crid = uuid();
   SHIP.lastPayload = JSON.stringify(buildOrderPayload(SHIP.crid));
   SHIP.submitting = true;
+  SHIP.abortWait = false;
   postOrder(srv, SHIP.lastPayload, 0);
 }
 /* 网络中断重试：复用同一个 client_request_id（白皮书4幂等规则） */
@@ -1045,6 +1046,7 @@ function retrySubmit(){
   var srv = shipSrv();
   if (!srv.base || !srv.key){ toast("请先到「我的」页保存服务地址和API密钥"); switchTab("h"); return; }
   SHIP.submitting = true;
+  SHIP.abortWait = false; /* 重试也需要清除"结束等待"标志 */
   postOrder(srv, SHIP.lastPayload, Date.now()%1000);
 }
 function postOrder(srv, payloadJson, attempt){
@@ -1080,7 +1082,37 @@ function postOrder(srv, payloadJson, attempt){
     finishOrder(d.status ? d : { status:"failed", message:"服务器响应异常" });
   });
 }
+/** 从结果对象里提取失败原因：兼容 message/msg/error/reason 及 error 对象 */
+function failMsg(d){
+  if (!d) return "";
+  if (typeof d.message === "string" && d.message) return d.message;
+  if (typeof d.msg === "string" && d.msg) return d.msg;
+  if (typeof d.reason === "string" && d.reason) return d.reason;
+  if (typeof d.error === "string" && d.error) return d.error;
+  if (d.error && typeof d.error === "object" && d.error.message) return d.error.message;
+  return "";
+}
+/** 失败信号识别：非标准失败状态值 或 message 含拒绝/失败关键词 → 立即终止轮询，不再空转 */
+function isFailSignal(d){
+  if (!d) return false;
+  var st = String(d.status || d.state || "").toLowerCase();
+  /* 非 success/duplicate/pending/queued 的未知状态，且带失败语义 */
+  if (/fail|error|reject|deny|refus|失败|拒绝|错误|异常|取消|无效/.test(st)) return true;
+  var msg = failMsg(d);
+  if (msg && /失败|拒绝|错误|异常|不存在|不合规|无效|不正确|不支持|未通过|校验|缺失|不全|不能为|超过|超限/.test(msg)){
+    /* 排除成功文案里恰好带这些字的干扰：状态明确成功时不判失败 */
+    if (!/^(success|duplicate|已开单|下单成功)$/.test(String(d.status||""))) return true;
+  }
+  return false;
+}
+/** 用户主动结束等待：停止轮询，去下单记录核对真实状态 */
+function abortWait(){
+  SHIP.submitting = false;
+  SHIP.abortWait = true;
+  showResultView("slow", {});
+}
 function pollResult(srv, rid, n){
+  if (SHIP.abortWait) return; /* 用户已主动结束等待 */
   if (n > 100){
     /* 白皮书：超5分钟停止轮询，提示去列表看，请求仍在服务端排队 */
     SHIP.submitting = false;
@@ -1088,12 +1120,19 @@ function pollResult(srv, rid, n){
     return;
   }
   setTimeout(function(){
+    if (SHIP.abortWait) return;
     httpJson("GET", srv.base + "/api/v1/result?id=" + encodeURIComponent(rid), srv.key,
       null, "pr" + n, function(r){
+      if (SHIP.abortWait) return;
       if (!r.ok){ SHIP.submitting=false; showResultView("netfail", { error:r.error, pollRid:rid }); return; }
       var resp = parseLoose(r.body);
       var d = resp && resp.data ? resp.data : resp;
-      if (d && d.status === "pending"){
+      /* 关键修复：失败信号立即终止，不再无限轮询 pending */
+      if (isFailSignal(d)){
+        showResultView("failed", { message:failMsg(d) || ("下单未成功（" + (d && d.status || "失败") + "）"), back:true });
+        return;
+      }
+      if (d && (d.status === "pending" || d.status === "queued")){
         showResultView("processing", { rid:rid, waited:n*3 });
         pollResult(srv, rid, n+1);
         return;
@@ -1108,7 +1147,7 @@ function finishOrder(d){
   var st = d.status || "";
   if (st === "success"){ SHIP.crid = ""; SHIP.lastPayload = ""; showResultView("success", d); }
   else if (st === "duplicate"){ SHIP.crid = ""; SHIP.lastPayload = ""; showResultView("duplicate", d); }
-  else { SHIP.crid = ""; SHIP.lastPayload = ""; showResultView("failed", { message:d.message || ("下单未成功（" + (st||"未知") + "）"), back:true }); }
+  else { SHIP.crid = ""; SHIP.lastPayload = ""; showResultView("failed", { message:failMsg(d) || ("下单未成功（" + (st||"未知") + "）"), back:true }); }
 }
 
 /* ---- 结果视图（页内切换，白皮书3.2四阶段） ---- */
@@ -1126,7 +1165,9 @@ function showResultView(stage, d){
       + (d.waited != null ? '<div style="font-size:11px;color:#AEB8C8;margin-top:4px">已等待 ' + d.waited + ' 秒</div>' : '')
       + '<div style="margin-top:16px"><span style="font-size:11px;color:#5B7FC7;text-decoration:underline" onclick="toggleDiag()">查看请求诊断</span>'
       + '<div id="diagBox" style="display:none;margin-top:8px;text-align:left;background:#F4F6FA;border-radius:8px;padding:10px;font-size:10px;color:#5A6478;word-break:break-all;max-height:240px;overflow:auto"><pre id="diagPre" style="margin:0;white-space:pre-wrap;font-size:10px"></pre></div>'
-      + '</div></div>';
+      + '</div>'
+      + '<div style="margin-top:14px"><span style="font-size:11px;color:#8A94A6;border:1px solid #D8E0EC;border-radius:99px;padding:6px 14px;cursor:pointer" onclick="abortWait()">结束等待，去看下单记录</span></div>'
+      + '</div>';
   } else if (stage === "success"){
     var no = d.waybill || "";
     h = '<div class="ship-card" style="margin-top:-14px;background:linear-gradient(135deg,#1C9A5F,#3BC485);color:#fff;text-align:center;padding:30px 20px 26px">'

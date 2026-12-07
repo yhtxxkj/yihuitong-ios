@@ -15,8 +15,8 @@ targets:
       path: Info.plist
       properties:
         CFBundleDisplayName: 亿慧通
-        CFBundleShortVersionString: "3.6.4"
-        CFBundleVersion: "57"
+        CFBundleShortVersionString: "3.6.5"
+        CFBundleVersion: "58"
         UILaunchScreen: {}
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
