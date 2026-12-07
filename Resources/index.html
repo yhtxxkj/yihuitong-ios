@@ -349,7 +349,7 @@ input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:d
     <div class="co-more">更多快递公司持续接入中…</div>
   </div>
 
-  <div class="foot">亿慧通 v3.5.3 · 数据来源：亿慧通官方数据</div>
+  <div class="foot">亿慧通 v3.5.4 · 数据来源：亿慧通官方数据</div>
 </div>
 
 <!-- ============ 历史页 ============ -->
@@ -365,7 +365,7 @@ input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:d
     <!-- 下单记录（我的订单） -->
     <div class="ship-card">
       <div class="sc-h"><span class="num">📦</span>下单记录（寄件订单）
-        <span style="flex:1"></span><button class="h-del" onclick="loadMyOrders(true)" style="font-size:12px;color:var(--blue)">⟳ 刷新</button></div>
+        <span style="flex:1"></span><button class="paste-btn" onclick="loadMyOrders(true)">⟳ 刷新</button></div>
       <div class="ship-body" id="orderListBody">
         <div class="ship-tip" style="padding:6px 0 2px">下拉加载中…</div>
       </div>
@@ -375,7 +375,7 @@ input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:d
     <div class="ship-card">
       <div class="sc-h"><span class="num">🔍</span>查询记录
         <span style="flex:1"></span>
-        <button class="h-del" onclick="clearHistory()" style="font-size:12px;color:var(--blue)">清空</button>
+        <button class="paste-btn" style="background:#FDEEEE;color:#E23C3C" onclick="clearHistory()">清空</button>
       </div>
       <div class="ship-body" style="padding:4px 15px 10px">
         <div id="historyList" class="scroll-list"></div>
@@ -446,6 +446,9 @@ input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:d
       · 产品类型由系统按重量自动识别，无需选择<br>
       · 地址请写全<b>省/市/县区+镇街道+详细地址</b>，系统自动匹配最近网点<br>
       · 产品名称可自定义，会写入商品备注
+    </div>
+    <div id="demoHint" class="ship-tip" style="display:none;background:#FFF6E8;border:1px solid #F5D9A8;color:#9A6B1F;border-radius:12px;margin:0 14px">
+      <b>⚠ 演示模式开启中</b>：填好的服务器信息不会生效。<br>到「我的」页关闭演示模式，即可用真实服务器下单。
     </div>
 
     <div style="display:flex;gap:10px;padding:0 14px;margin-top:14px">
@@ -707,6 +710,12 @@ function restoreSettings(){
       SHIP.prodsSynced = true;
     }
     syncProdUi();
+    /* 已填服务器信息但演示模式还开着 → 提醒 */
+    var hint = document.getElementById("demoHint");
+    if (hint){
+      var hasSrv = (localStorage.getItem("yht_server") || "").trim() && (localStorage.getItem("yht_apikey") || "").trim();
+      hint.style.display = (SHIP.demo && hasSrv) ? "block" : "none";
+    }
   } catch(e){}
 }
 function saveSettings(manual){
@@ -723,6 +732,8 @@ function saveSettings(manual){
 function toggleDemo(){
   SHIP.demo = document.getElementById("sDemo").checked;
   try { localStorage.setItem("yht_demo", SHIP.demo ? "1" : "0"); } catch(e){}
+  var hint = document.getElementById("demoHint");
+  if (hint) hint.style.display = "none"; /* 关掉演示后不再提示 */
 }
 function shipSrv(){
   var g = function(id){ var e=document.getElementById(id); return e?e.value.trim():""; };
@@ -761,36 +772,67 @@ function pasteParse(which){
 }
 /** 从一段文字里拆出姓名/电话/地址（本地正则识别，不联网） */
 function parseContact(txt){
-  var t = (txt||"").replace(/\r/g,"").trim();
+  var t = (txt||"").replace(/\r/g,"")
+    .replace(/\u3000/g," ")                                    /* 全角空格→半角 */
+    .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F]/gu,"") /* 清洗emoji */
+    .trim();
   var r = { name:"", phone:"", addr:"" };
-  var pm = t.match(/1[3-9]\d{9}/);
+  /* 电话：先归一化 138-0013-8000 / 138 0013 8000 这类分隔符写法 */
+  var t2 = t.replace(/1[3-9]\d[-\s]\d{4}[-\s]\d{4}/g, function(m){ return m.replace(/[-\s]/g,""); });
+  var pm = t2.match(/1[3-9]\d{9}/);
   if (pm) r.phone = pm[0];
-  /* 显式标注优先：收件人：xxx / 姓名:xxx / 寄件人 xxx */
-  var nm = t.match(/(?:收件人|寄件人|发货人|收货人|姓名|联系人)\s*[:：]?\s*([\u4e00-\u9fa5·]{2,4})(?![\u4e00-\u9fa5])/);
-  if (nm) r.name = nm[1];
+  /* 括号姓名：【张三】「张三」 */
+  var bm = t2.match(/[【「\[]([\u4e00-\u9fa5·]{2,4})[】」\]]/);
+  if (bm && !/省|市|县|区|镇|乡|街|路|道|村|号楼|栋/.test(bm[1])) r.name = bm[1];
+  /* 显式标注优先：收件人：xxx / 姓名:xxx（两个以上标签都试，取第一个命中的） */
+  if (!r.name){
+    var nm = t2.match(/(?:收件人|寄件人|发货人|收货人|姓名|联系人)\s*[:：]?\s*([\u4e00-\u9fa5·]{2,4})(?![\u4e00-\u9fa5])/);
+    if (nm) r.name = nm[1];
+  }
   /* 电话前面的紧邻中文（2-4字）当姓名，或电话后面的紧邻中文 */
   if (!r.name){
-    var idx = pm ? t.indexOf(pm[0]) : -1;
+    var idx = pm ? t2.indexOf(pm[0]) : -1;
     if (idx > 0){
-      var before = t.slice(0, idx).replace(/[:：，,、\s\-—]+$/,"");
+      var before = t2.slice(0, idx).replace(/[:：，,、\s\-—]+$/,"");
       var mb = before.match(/[\u4e00-\u9fa5·]{2,4}$/);
       if (mb && !/省|市|县|区|镇|乡|街|路|道|村|号楼|栋/.test(mb[0])) r.name = mb[0];
     }
     if (!r.name && idx >= 0){
-      var after = t.slice(idx + pm[0].length).replace(/^[:：，,、\s\-—]+/,"");
+      var after = t2.slice(idx + pm[0].length).replace(/^[:：，,、\s\-—]+/,"");
       var ma = after.match(/^[\u4e00-\u9fa5·]{2,4}(?=[\s，,。;；]|$)/);
       if (ma && !/省|市|县|区|镇|乡|街|路|道|村/.test(ma[0])) r.name = ma[0];
     }
   }
-  /* 地址 = 含地址关键词的最长片段 */
-  var lines = t.split(/\n+/).map(function(x){return x.trim();}).filter(Boolean);
+  /* 地址：①显式"地址：xxx"标注（含该行剩余 + 后续续行合并）②含地址关键词的最长片段 */
+  var lines = t2.split(/\n+/).map(function(x){return x.trim();}).filter(Boolean);
+  var ADDR_KEY = /[省市区县镇乡村街道路道号栋楼层座巷弄苑城园广场大道工业单元号楼]/;
+  var LABEL_RE = /^(?:收货地址|收件地址|地址|住址|收件人|寄件人|发货人|收货人|姓名|联系人|电话|手机|备注)\s*[:：]?/;
   var best = "";
   for (var i=0;i<lines.length;i++){
-    var ln = lines[i].replace(/1[3-9]\d{9}/g,"").replace(/(?:收件人|寄件人|发货人|收货人|姓名|联系人|电话|手机)\s*[:：]?\s*\S*/g,"").trim();
-    if (!ln) continue;
-    if (r.name && ln.indexOf(r.name) === 0) ln = ln.slice(r.name.length).trim();
-    if (!ln) continue;
-    if (/[省市区县镇乡村街道路道号栋楼层座巷弄苑城园广场大道工业]/.test(ln) && ln.length > best.length) best = ln;
+    var ln = lines[i];
+    var am = ln.match(/(?:收货地址|收件地址|地址|住址)\s*[:：]\s*(.*)$/);
+    if (am){
+      best = am[1].replace(/1[3-9]\d{9}/g,"").trim();
+      /* 后续行若是地址续行（非新标签、以数字/楼栋开头或含地址词）就合并：地址可能换行写 */
+      for (var k=i+1;k<lines.length;k++){
+        if (LABEL_RE.test(lines[k])) break;
+        if (/^[\d一二三四五六七八九十]/.test(lines[k]) || ADDR_KEY.test(lines[k])){
+          best += lines[k];
+        } else break;
+      }
+      break;
+    }
+  }
+  if (!best){
+    for (var i2=0;i2<lines.length;i2++){
+      var ln2 = lines[i2].replace(/1[3-9]\d{9}/g,"")
+        .replace(/[【「\[][\u4e00-\u9fa5·]{2,4}[】」\]]/g,"")
+        .replace(/(?:收件人|寄件人|发货人|收货人|姓名|联系人|电话|手机)\s*[:：]?\s*\S*/g,"").trim();
+      if (!ln2) continue;
+      if (r.name && ln2.indexOf(r.name) === 0) ln2 = ln2.slice(r.name.length).trim();
+      if (!ln2) continue;
+      if (ADDR_KEY.test(ln2) && ln2.length > best.length) best = ln2;
+    }
   }
   if (!best && lines.length) {
     /* 兜底：去掉姓名/电话后最长的一行 */
@@ -800,6 +842,7 @@ function parseContact(txt){
       if (l2.length > best.length) best = l2;
     }
   }
+  best = (best||"").replace(/^[，,。;；\s]+|[，,。;；\s]+$/g,"");
   r.addr = best;
   return r;
 }
