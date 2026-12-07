@@ -26,6 +26,7 @@ final class ViewController: UIViewController, WKScriptMessageHandler {
             webkit.messageHandlers.android.postMessage({m:"smartQuery", no:String(no||""), forced:String(forced||"")});
           },
           selfTest: function(){ webkit.messageHandlers.android.postMessage({m:"selfTest"}); },
+          submitOrder: function(url, payload){ webkit.messageHandlers.android.postMessage({m:"submitOrder", url:String(url||""), payload:String(payload||"")}); },
           share: function(t){ webkit.messageHandlers.android.postMessage({m:"share", text:String(t||"")}); },
           copy: function(t){ webkit.messageHandlers.android.postMessage({m:"copy", text:String(t||"")}); },
           callPhone: function(n){ webkit.messageHandlers.android.postMessage({m:"callPhone", num:String(n||"")}); }
@@ -78,6 +79,10 @@ final class ViewController: UIViewController, WKScriptMessageHandler {
                     : (error ?? "无响应")
                 self.respond(json: ["ok": ok, "detail": detail], window: "window.onSelfTest")
             }
+        case "submitOrder":
+            let url = (body["url"] as? String) ?? ""
+            let payload = (body["payload"] as? String) ?? "{}"
+            self.submitOrder(url: url, payload: payload)
         case "share":
             let vc = UIActivityViewController(activityItems: [text], applicationActivities: nil)
             self.present(vc, animated: true)
@@ -90,6 +95,36 @@ final class ViewController: UIViewController, WKScriptMessageHandler {
         default:
             break
         }
+    }
+
+    /// 寄件下单：POST JSON 到本地服务器，回调 window.onOrderResult(...)
+    private func submitOrder(url urlStr: String, payload: String) {
+        guard let url = URL(string: urlStr), url.scheme?.hasPrefix("http") == true else {
+            self.respond(json: ["ok": false, "body": NSNull(),
+                                "error": "服务器地址无效，请在寄件页填写完整地址（http://...）"],
+                         window: "window.onOrderResult")
+            return
+        }
+        var req = URLRequest(url: url)
+        req.httpMethod = "POST"
+        req.setValue("application/json; charset=UTF-8", forHTTPHeaderField: "Content-Type")
+        req.httpBody = payload.data(using: .utf8)
+        req.timeoutInterval = 20
+        URLSession.shared.dataTask(with: req) { data, resp, err in
+            if let e = err {
+                self.respond(json: ["ok": false, "body": NSNull(),
+                                    "error": "连接服务器失败：\(e.localizedDescription)"],
+                             window: "window.onOrderResult")
+                return
+            }
+            guard let data = data, let s = String(data: data, encoding: .utf8), !s.isEmpty else {
+                self.respond(json: ["ok": false, "body": NSNull(), "error": "服务器无返回内容"],
+                             window: "window.onOrderResult")
+                return
+            }
+            self.respond(json: ["ok": true, "body": s, "error": NSNull()],
+                         window: "window.onOrderResult")
+        }.resume()
     }
 
     private func countTracks(_ body: String) -> Int {
