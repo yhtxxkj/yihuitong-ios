@@ -175,9 +175,8 @@ input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:d
 /* 下单记录卡片（白皮书3.3） */
 .od-card{background:#F9FBFE;border:1px solid #EEF2F8;border-radius:12px;padding:12px 14px;margin:8px 0;cursor:pointer}
 .od-card:active{background:#F0F4FB}
-/* 撤销按钮（仅待接单/待开单显示） */
-.cancel-btn{border:1px solid #FFD0D0;background:#FFF5F5;color:#E23C3C;font-size:11px;font-weight:700;padding:4px 10px;border-radius:99px;font-family:inherit;flex-shrink:0}
-.cancel-btn:active{background:#FFE5E5}
+.od-del{width:26px;height:26px;border:none;background:none;color:#C4CCD8;font-size:15px;flex-shrink:0;padding:0}
+.od-del:active{color:#E23C3C}
 /* 下单结果卡 */
 .order-res{background:linear-gradient(135deg,#1C9A5F,#3BC485);border-radius:16px;margin:14px; padding:20px;color:#fff;box-shadow:0 6px 18px rgba(28,154,95,.28)}
 .order-res .or-t{font-size:15px;font-weight:800;display:flex;align-items:center;gap:7px}
@@ -188,6 +187,23 @@ input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:d
 .order-acts button{flex:1;padding:12px;border-radius:12px;font-size:13px;font-weight:700;font-family:inherit;border:none}
 .order-acts .oa-q{background:var(--blue);color:#fff}
 .order-acts .oa-c{background:#EFF3FA;color:var(--blue)}
+/* 结果页返回按钮：清爽描边胶囊 */
+.order-acts .oa-back{background:#fff;color:#3A4558;border:1.5px solid #D8E0EC;box-shadow:0 2px 8px rgba(20,28,44,.05)}
+.order-acts .oa-back:active{background:#F4F7FC}
+/* 结果页按钮美化：复制运单号 / 再来一单 */
+.order-acts .oa-q{background:linear-gradient(135deg,var(--blue),var(--blue-l));box-shadow:0 4px 12px rgba(45,106,227,.25)}
+.order-acts .oa-copy{background:#fff;color:var(--blue);border:1.5px solid #C9D9F5;box-shadow:0 2px 8px rgba(45,106,227,.06)}
+.order-acts .oa-copy:active{background:#F0F5FF}
+.order-acts .oa-again{background:linear-gradient(135deg,#F5820B,#FFA53D);color:#fff;box-shadow:0 4px 12px rgba(245,130,11,.22)}
+.order-acts .oa-again:active{filter:brightness(.95)}
+/* 撤销按钮（订单卡上）：精致描边+图标 */
+.cancel-btn{border:1px solid #FFC9C9;background:linear-gradient(135deg,#FFF6F6,#FFECEC);color:#E23C3C;font-size:11px;font-weight:700;padding:5px 11px;border-radius:99px;font-family:inherit;flex-shrink:0;box-shadow:0 2px 6px rgba(226,60,60,.08)}
+.cancel-btn:active{background:#FFE0E0;transform:scale(.96)}
+/* 撤销弹窗按钮：更立体的渐变+图标 */
+.dlg-btn{border:none;font-family:inherit;font-weight:800;font-size:13.5px;padding:14px 12px;border-radius:13px;flex:1;transition:transform .08s}
+.dlg-btn:active{transform:scale(.97)}
+.dlg-btn-ghost{background:#F2F5FA;color:#5A6B84;box-shadow:inset 0 0 0 1.5px #E2E8F2}
+.dlg-btn-danger{background:linear-gradient(135deg,#E23C3C,#FF6B5B);color:#fff;flex:1.5;box-shadow:0 6px 16px rgba(226,60,60,.3)}
 .order-err{background:#fff;border-radius:14px;margin:14px;padding:16px;border-left:4px solid var(--bad)}
 .order-err .oe-t{font-size:14px;font-weight:800;color:var(--bad);margin-bottom:6px}
 .order-err .oe-m{font-size:12.5px;color:#5A6478;line-height:1.6;-webkit-user-select:text;user-select:text}
@@ -204,7 +220,9 @@ input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:d
 .home-recent{margin:14px 14px 0;background:#fff;border-radius:16px;box-shadow:0 3px 14px rgba(34,38,48,.06);overflow:hidden}
 .home-recent .h-item{padding:11px 14px}
 /* 「我的」页查询记录：可上下滑动查看全部 */
-.scroll-list{max-height:330px;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;border-radius:10px}
+.scroll-list{max-height:222px;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;border-radius:10px}
+/* 「我的」页下单记录：可上下滑动查看全部订单 */
+.order-scroll{max-height:290px;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;border-radius:10px;padding-right:2px}
 .scroll-list::-webkit-scrollbar{width:0}
 .scroll-list:empty{max-height:none}
 /* 粘贴识别入口按钮 */
@@ -264,7 +282,7 @@ input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:d
   <div class="search-wrap">
     <div class="search-card">
       <div class="search-row">
-        <input id="no" type="text" placeholder="输入运单号，自动识别快递公司" autocomplete="off">
+        <input id="no" type="text" placeholder="输入运单号，自动识别快递公司" autocomplete="off" oninput="onNoInput()">
         <button class="go" onclick="doQuery()">查询</button>
       </div>
       <div class="s-tip"><span class="s-dot"></span>亿慧通官方数据 · 只显示真实轨迹，绝不虚构</div>
@@ -368,8 +386,8 @@ input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:d
     <!-- 下单记录（我的订单） -->
     <div class="ship-card">
       <div class="sc-h"><span class="num">📦</span>下单记录（寄件订单）
-        <span style="flex:1"></span><button class="paste-btn" onclick="loadMyOrders(true)">⟳ 刷新</button></div>
-      <div class="ship-body" id="orderListBody">
+        <span style="flex:1"></span><button class="paste-btn" id="restoreBtn" style="display:none;background:#EEF4FF;color:#2F6FE4;margin-right:6px" onclick="restoreOrders()">↩ 恢复</button><button class="paste-btn" onclick="loadMyOrders(true)">⟳ 刷新</button></div>
+      <div class="ship-body order-scroll" id="orderListBody">
         <div class="ship-tip" style="padding:6px 0 2px">下拉加载中…</div>
       </div>
     </div>
@@ -396,6 +414,8 @@ input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:d
         <div class="demo-chk"><input type="checkbox" id="sDemo" onchange="toggleDemo()"><span>演示模式 <span class="demo-tag">未接服务器时可用</span><br><span style="font-size:10.5px;color:#AEB8C8">开启后不请求服务器，用模拟运单体验完整流程</span></span></div>
         <div class="ship-tip" style="padding:8px 0 0">⚠ 昵称是订单的归属标识：下单和查询用同一个值；<b>改了昵称就查不到之前的订单</b>。设置修改后自动保存。</div>
         <button class="ship-submit" style="width:100%;margin:12px 0 4px;padding:12px" onclick="saveSettings(true)">💾 保存设置</button>
+        <button class="paste-btn" style="width:100%;margin:0 0 4px;padding:11px" onclick="testServer()">🔌 测试连接</button>
+        <div id="testResult" style="font-size:11px;line-height:1.6;padding:0 2px"></div>
       </div>
     </div>
     <div class="foot" style="text-align:center;font-size:10px;color:#B4BDCB;padding:14px 0 30px">亿慧通物流 · 电池邮寄专线</div>
@@ -742,6 +762,32 @@ function shipSrv(){
   var g = function(id){ var e=document.getElementById(id); return e?e.value.trim():""; };
   return { base:(g("sServer")||"").replace(/\/+$/,""), key:g("sApiKey"), caller:(g("sCaller")||"app") };
 }
+/** 测试服务器连接：GET orders 探测。401=地址端口通但密钥错；ok=全通；连接失败=地址/端口错 */
+function testServer(){
+  saveSettings(); /* 先保存当前输入 */
+  var box = document.getElementById("testResult");
+  var srv = shipSrv();
+  if (!srv.base){ box.innerHTML = '<span style="color:#E23C3C">请先填写服务地址</span>'; return; }
+  box.innerHTML = '<span style="color:#8A94A6">正在连接 ' + escHtml(srv.base) + ' …</span>';
+  httpJson("GET", srv.base + "/api/v1/orders?caller=" + encodeURIComponent(srv.caller), srv.key,
+    null, "ts" + (Date.now()%1000), function(r){
+    if (!r.ok){
+      box.innerHTML = '<span style="color:#E23C3C">✕ 连接失败：' + escHtml(r.error) + '<br>请检查服务地址和端口（安能服务默认端口是 <b>8765</b>，注意别写成 8756），以及手机与服务器是否同网/穿透是否正常。</span>';
+      return;
+    }
+    var resp = parseLoose(r.body);
+    if (resp && resp.ok === false && resp.error && resp.error.code === "UNAUTHORIZED"){
+      box.innerHTML = '<span style="color:#F5820B">△ 地址端口正确，服务器已连上！但 API密钥不对：<b>' + escHtml(srv.base) + '</b><br>请到服务器「数据目录/api_key.txt」复制正确密钥填入上方。</span>';
+      return;
+    }
+    if (resp && resp.ok === false){
+      box.innerHTML = '<span style="color:#F5820B">△ 服务器已连上，但返回：' + escHtml((resp.error && resp.error.message) || "未知错误") + '</span>';
+      return;
+    }
+    var cnt = resp && resp.data && resp.data.orders ? resp.data.orders.length : 0;
+    box.innerHTML = '<span style="color:#1C9A5F">✓ 连接成功！服务器正常，密钥正确（当前昵称名下 ' + cnt + ' 条订单）。可以下单了。</span>';
+  }, 15000);
+}
 
 /* ---- 粘贴自动识别（寄件人/收件人姓名·电话·地址） ---- */
 function pasteParse(which){
@@ -791,6 +837,12 @@ function parseContact(txt){
   if (!r.name){
     var nm = t2.match(/(?:收件人|寄件人|发货人|收货人|姓名|联系人)\s*[:：]?\s*([\u4e00-\u9fa5·]{2,4})(?![\u4e00-\u9fa5])/);
     if (nm) r.name = nm[1];
+  }
+  /* 标注后紧跟地址无空格："寄件人:沈涵湖北省…" → 按省份名边界取人名 */
+  if (!r.name){
+    var PROV = "北京|上海|天津|重庆|河北|山西|辽宁|吉林|黑龙江|江苏|浙江|安徽|福建|江西|山东|河南|湖北|湖南|广东|广西|海南|四川|贵州|云南|西藏|陕西|甘肃|青海|宁夏|新疆|内蒙古|香港|澳门|台湾";
+    var nm2 = t2.match(new RegExp("(?:收件人|寄件人|发货人|收货人|联系人|姓名)\\s*[:：]?\\s*([\\u4e00-\\u9fa5·]{2,4})(?=(?:" + PROV + "))"));
+    if (nm2) r.name = nm2[1];
   }
   /* 电话前面的紧邻中文（2-4字）当姓名，或电话后面的紧邻中文 */
   if (!r.name){
@@ -845,7 +897,25 @@ function parseContact(txt){
       if (l2.length > best.length) best = l2;
     }
   }
-  best = (best||"").replace(/^[，,。;；\s]+|[，,。;；\s]+$/g,"");
+  /* 剥掉地址开头残留的"角色标签 + 人名"：寄件人:沈涵湖北省… → 湖北省… */
+  /* 截图实测：地址被识别成"寄件人:沈涵湖北省武汉市…"，需先剥离标签与紧邻人名 */
+  if (best){
+    /* a) 若地址以"寄件人:沈涵"这类开头，先去掉已知姓名本身 */
+    if (r.name){
+      var nameEsc = r.name.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+      best = best.replace(new RegExp("^(?:收件人|寄件人|发货人|收货人|联系人|姓名|电话|手机)\\s*[:：]?\\s*" + nameEsc), "");
+    }
+    /* b) 去掉残留的纯角色标签（可能带冒号），如"寄件人:""收件人" */
+    best = best.replace(/^(?:收件人|寄件人|发货人|收货人|联系人|姓名|电话|手机)\s*[:：]?\s*/, "");
+    /* c) 若开头仍是2-4字人名（紧接"省/市/区/县/…"地址），再剥一次 */
+    best = best.replace(/^[\u4e00-\u9fa5·]{2,4}(?=(?:北京|上海|天津|重庆|河北|山西|辽宁|吉林|黑龙江|江苏|浙江|安徽|福建|江西|山东|河南|湖北|湖南|广东|广西|海南|四川|贵州|云南|西藏|陕西|甘肃|青海|宁夏|新疆|内蒙古|香港|澳门|台湾))/,"");
+    /* d) 开头残留的号码串（如10位/带分隔符的座机手机），剥掉 */
+    best = best.replace(/^1[3-9]\d[-\s]?\d{4}[-\s]?\d{3,4}\s*/,"").replace(/^\d{7,12}\s*/,"");
+  }
+  /* 去掉地址内部的逗号、顿号、空格等分隔符，只留连贯文字地址 */
+  best = (best||"")
+    .replace(/[，,、\s]+/g,"")          /* 内部逗号/顿号/空格全部去掉 */
+    .replace(/^[。;；:：\-—]+|[。;；:：\-—]+$/g,""); /* 首尾残留标点 */
   r.addr = best;
   return r;
 }
@@ -1068,10 +1138,13 @@ function showResultView(stage, d){
       + (d.order_no ? '订单号：' + escHtml(d.order_no) + '<br>' : '')
       + escHtml(d.message || "").replace(/\n/g,"<br>") + '</div></div>'
       + '<div class="order-acts">'
-      + '<button class="oa-q" onclick="trackOrder(\'' + escAttr(no) + '\')">🔍 查物流轨迹</button>'
-      + '<button class="oa-c" onclick="copyText(\'' + escAttr(no) + '\')">📋 复制运单号</button>'
+      + '<button class="oa-q" onclick="trackOrder(\'' + escAttr(no) + '\')">🔍 查物流</button>'
+      + '<button class="oa-copy" onclick="copyText(\'' + escAttr(no) + '\')">📋 复制单号</button>'
       + '</div>'
-      + '<div class="order-acts"><button class="oa-c" style="flex:1" onclick="resetShip(true)">🔄 再来一单（保留寄件人）</button></div>';
+      + '<div class="order-acts">'
+      + '<button class="oa-back" onclick="resetShip(false)">◀️ 返回</button>'
+      + '<button class="oa-again" onclick="resetShip(true)">🔄 再来一单</button>'
+      + '</div>';
   } else if (stage === "duplicate"){
     h = '<div class="ship-card" style="margin-top:-14px;text-align:center;padding:30px 20px 26px">'
       + '<div style="font-size:38px">ℹ️</div>'
@@ -1191,16 +1264,28 @@ function quoteOrder(){
 }
 
 /* ---- 下单记录（「我的」页，白皮书3.3卡片规范） ---- */
+/* 本地已删除（隐藏）的订单标识：安能API没有删除接口，删除=本机隐藏，不影响服务器真实订单 */
+function orderKey(o){ return String((o && (o.order_no || o.waybill)) || ""); }
+function hiddenOrders(){
+  try { var a = JSON.parse(localStorage.getItem("yht_hidden_orders") || "[]"); return Array.isArray(a) ? a : []; } catch(e){ return []; }
+}
+function isHidden(o){
+  var k = orderKey(o);
+  if (!k) return false;
+  return hiddenOrders().indexOf(k) >= 0;
+}
 function loadMyOrders(manual){
   var body = document.getElementById("orderListBody");
   if (!body) return;
+  var rb = document.getElementById("restoreBtn");
+  if (rb) rb.style.display = (!SHIP.demo && hiddenOrders().length) ? "inline-block" : "none";
   var srv = shipSrv();
   if (SHIP.demo){
     var list = [];
     try { list = JSON.parse(localStorage.getItem("yht_demo_orders") || "[]"); } catch(e){}
     if (!list.length){ body.innerHTML = '<div class="ship-tip" style="padding:6px 0 2px">暂无下单记录（演示模式下的单会显示在这里）</div>'; return; }
-    body.innerHTML = list.map(function(o,i){ return orderCardHtml(o, i, true); }).join("");
     window.__demoOrders = list;
+    body.innerHTML = list.map(function(o,i){ return orderCardHtml(o, i, true); }).join("");
     return;
   }
   if (!srv.base || !srv.key){
@@ -1218,9 +1303,13 @@ function loadMyOrders(manual){
     }
     var d = resp && resp.data ? resp.data : {};
     var orders = d.orders || [];
-    if (!orders.length){ body.innerHTML = '<div class="ship-tip" style="padding:6px 0 2px">暂无下单记录（昵称 "' + escHtml(srv.caller) + '" 名下还没有订单）</div>'; return; }
-    window.__orders = orders;
-    body.innerHTML = orders.map(function(o,i){ return orderCardHtml(o, i, false); }).join("");
+    window.__orders = orders; /* 保留完整列表，索引与详情/撤销/删除对应 */
+    var shown = orders.filter(function(o){ return !isHidden(o); }); /* 全部渲染，容器内可滑动查看，不再截断 */
+    if (!shown.length){
+      body.innerHTML = '<div class="ship-tip" style="padding:6px 0 2px">' + (orders.length ? '已隐藏全部订单（可在标题栏点"恢复"找回）' : '暂无下单记录（昵称 "' + escHtml(srv.caller) + '" 名下还没有订单）') + '</div>';
+      return;
+    }
+    body.innerHTML = shown.map(function(o){ return orderCardHtml(o, orders.indexOf(o), false); }).join("");
   });
 }
 function orderCardHtml(o, i, demo){
@@ -1239,7 +1328,8 @@ function orderCardHtml(o, i, demo){
   return '<div class="od-card" onclick="showOrderDetail(' + i + ',' + demo + ')">'
     + '<div style="display:flex;align-items:center;gap:8px">'
     + '<div style="font-weight:800;font-size:14px;color:var(--ink);flex:1">' + (no ? escHtml(no) : '<span style="color:#AEB8C8">运单号生成中…</span>') + '</div>'
-    + cancelBtn + ordBadge(o.status) + '</div>'
+    + cancelBtn + ordBadge(o.status)
+    + '<button class="od-del" title="从列表删除" onclick="delOrder(' + i + ',' + demo + ',event)">✕</button>' + '</div>'
     + '<div style="font-size:12px;color:#5A6B84;margin-top:5px">' + escHtml(o.sender_name||"") + ' → ' + escHtml(o.receiver_name||"") + '</div>'
     + '<div style="font-size:11px;color:#8A94A6;margin-top:4px">' + meta.join(" · ")
     + '<span style="float:right;font-weight:700;color:var(--ink)">' + cost + '</span></div>'
@@ -1255,9 +1345,12 @@ function cancelOrder(i, demo, ev){
   var ov = document.createElement("div");
   ov.style.cssText = "position:fixed;inset:0;background:rgba(20,28,44,.55);z-index:999;display:flex;align-items:center;justify-content:center;padding:20px";
   ov.innerHTML = '<div style="background:#fff;border-radius:18px;width:100%;max-width:420px;overflow:hidden;box-shadow:0 12px 40px rgba(20,28,44,.25)">'
-    + '<div style="background:linear-gradient(135deg,#E23C3C,#FF7B6B);padding:16px 18px 14px;color:#fff">'
-    +   '<div style="font-weight:800;font-size:15.5px">⚠ 撤销订单</div>'
-    +   '<div style="font-size:11px;opacity:.9;margin-top:4px">' + escHtml(key) + (o.waybill ? ' · ' + escHtml(o.waybill) : '') + '</div>'
+    + '<div style="background:linear-gradient(135deg,#E23C3C,#FF7B6B);padding:18px 18px 16px;color:#fff;display:flex;align-items:center;gap:12px">'
+    +   '<div style="width:42px;height:42px;border-radius:50%;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.35)">⚠️</div>'
+    +   '<div style="min-width:0">'
+    +     '<div style="font-weight:800;font-size:16px">撤销订单</div>'
+    +     '<div style="font-size:11px;opacity:.92;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + escHtml(key) + (o.waybill ? ' · ' + escHtml(o.waybill) : '') + '</div>'
+    +   '</div>'
     + '</div>'
     + '<div style="padding:16px 18px 18px">'
     +   '<div style="font-size:12px;color:#8A94A6;margin-bottom:8px">撤销后门户会取消该单；<b style="color:#E23C3C">只有待接单/待开单可撤</b>，已开单的会被门户拒绝。</div>'
@@ -1269,9 +1362,9 @@ function cancelOrder(i, demo, ev){
     +     '<button type="button" data-ct="其他" onclick="segPickData(this)">其他</button></div>'
     +   '<div style="font-size:12px;font-weight:700;margin:12px 0 6px">取消原因（可选）</div>'
     +   '<input id="cancelReason" type="text" placeholder="如：客户要求改地址" style="width:100%;border:1.5px solid #D8E0EC;border-radius:10px;padding:10px 12px;font-size:13px;box-sizing:border-box">'
-    +   '<div style="display:flex;gap:10px;margin-top:16px">'
-    +     '<button class="oa-c" style="flex:1;margin:0;padding:12px" onclick="this.closest(\'div[style*=fixed]\').remove()">再想想</button>'
-    +     '<button class="ship-submit" style="flex:1.6;margin:0;padding:12px;border-radius:12px;background:linear-gradient(135deg,#E23C3C,#FF7B6B);box-shadow:0 6px 16px rgba(226,60,60,.28)" id="cancelGo">确认撤销</button>'
+    +   '<div style="display:flex;gap:10px;margin-top:18px">'
+    +     '<button class="dlg-btn dlg-btn-ghost" onclick="this.closest(\'div[style*=fixed]\').remove()">↩ 再想想</button>'
+    +     '<button class="dlg-btn dlg-btn-danger" id="cancelGo">⚠ 确认撤销</button>'
     +   '</div></div></div>';
   document.body.appendChild(ov);
   ov.addEventListener("click", function(e){ if (e.target === ov) ov.remove(); });
@@ -1318,6 +1411,38 @@ function doCancel(key, ctype, reason, demo, i){
       toast("撤销未成功：" + ((d && d.message) || "门户拒绝了撤销请求（可能已开单）"));
     }
   });
+}
+/** 删除订单（本地隐藏）：安能API无删除接口，仅从本机列表移除，不影响服务器真实订单 */
+function delOrder(i, demo, ev){
+  if (ev) ev.stopPropagation();
+  var o = (demo ? (window.__demoOrders||[]) : (window.__orders||[]))[i];
+  if (!o){ toast("订单数据未加载，请刷新后重试"); return; }
+  if (demo){
+    /* 演示模式：直接从本地数组删除 */
+    var list = [];
+    try { list = JSON.parse(localStorage.getItem("yht_demo_orders") || "[]"); } catch(e){}
+    var k = orderKey(o);
+    list = list.filter(function(x){ return !(k && orderKey(x) === k); });
+    try { localStorage.setItem("yht_demo_orders", JSON.stringify(list)); } catch(e){}
+    toast("已从列表删除（演示数据）");
+    loadMyOrders();
+    return;
+  }
+  var key = orderKey(o);
+  if (!key){ toast("该单无单号，无法删除"); return; }
+  var hs = hiddenOrders();
+  if (hs.indexOf(key) < 0) hs.push(key);
+  try { localStorage.setItem("yht_hidden_orders", JSON.stringify(hs)); } catch(e){}
+  toast("已从列表移除（不影响服务器订单）");
+  loadMyOrders();
+}
+/** 恢复所有已删除（隐藏）的订单 */
+function restoreOrders(){
+  var hs = hiddenOrders();
+  if (!hs.length){ toast("没有已删除的订单"); return; }
+  try { localStorage.setItem("yht_hidden_orders", "[]"); } catch(e){}
+  toast("已恢复 " + hs.length + " 条订单");
+  loadMyOrders(true);
 }
 /** 订单详情（白皮书3.4：GET /api/v1/orders/<单号>，内嵌展开） */
 function showOrderDetail(i, demo){
@@ -1385,6 +1510,18 @@ function hideLoading(){
   if (mask) mask.classList.add("hidden");
 }
 
+/* 单号被清空 → 自动收起物流结果，恢复正常查询首页 */
+function onNoInput(){
+  var v = (document.getElementById("no").value || "").trim();
+  if (v) return;
+  hideAll();
+  CUR = null;
+  try { clearInterval(window.__loadTimer); } catch(e){}
+  document.getElementById("loading").classList.add("hidden");
+  renderHomeRecent();
+  var hr = document.getElementById("homeRecent");
+  if (hr) hr.classList.remove("hidden");
+}
 function doQuery(){
   var no = document.getElementById("no").value.trim();
   if (!no){ toast("请先输入运单号"); return; }
@@ -1811,7 +1948,7 @@ function saveHistory(code, body){
   try { localStorage.setItem(histKey(), JSON.stringify(list)); } catch(e){}
 }
 function renderHistory(){
-  var list = loadHist();
+  var list = loadHist(); /* 全部渲染，容器 .scroll-list 内可滑动查看 */
   var box = document.getElementById("historyList");
   document.getElementById("historyEmpty").style.display = list.length ? "none" : "block";
   box.innerHTML = "";
