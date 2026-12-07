@@ -200,6 +200,13 @@ input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:d
 /* ===== 首页内容 ===== */
 .home-recent{margin:14px 14px 0;background:#fff;border-radius:16px;box-shadow:0 3px 14px rgba(34,38,48,.06);overflow:hidden}
 .home-recent .h-item{padding:11px 14px}
+/* 「我的」页查询记录：可上下滑动查看全部 */
+.scroll-list{max-height:330px;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;border-radius:10px}
+.scroll-list::-webkit-scrollbar{width:0}
+.scroll-list:empty{max-height:none}
+/* 粘贴识别入口按钮 */
+.paste-btn{border:none;background:#EBF2FE;color:var(--blue);font-size:12px;font-weight:700;padding:5px 12px;border-radius:99px;font-family:inherit}
+.paste-btn:active{background:#DCE8FC}
 .co-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:0;padding:6px 8px 12px}
 .co-item{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 2px;border-radius:12px}
 .co-item:active{background:#F2F6FC}
@@ -342,7 +349,7 @@ input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:d
     <div class="co-more">更多快递公司持续接入中…</div>
   </div>
 
-  <div class="foot">亿慧通 v3.5.0 · 数据来源：亿慧通官方数据</div>
+  <div class="foot">亿慧通 v3.5.1 · 数据来源：亿慧通官方数据</div>
 </div>
 
 <!-- ============ 历史页 ============ -->
@@ -371,7 +378,7 @@ input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:d
         <button class="h-del" onclick="clearHistory()" style="font-size:12px;color:var(--blue)">清空</button>
       </div>
       <div class="ship-body" style="padding:4px 15px 10px">
-        <div id="historyList"></div>
+        <div id="historyList" class="scroll-list"></div>
         <div class="empty" id="historyEmpty" style="margin:8px 0"><div class="e-ic">🧾</div><div>暂无查询记录<br><span style="font-size:11px">查询过的运单会自动保存在这里</span></div></div>
       </div>
     </div>
@@ -396,7 +403,7 @@ input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:d
 <div id="pageShip" class="hidden">
   <div class="topbar" style="padding-bottom:28px">
     <div class="brand"><div>
-      <div class="t1" style="font-size:17px">下单寄件</div>
+      <div class="t1" style="font-size:17px">寄快递</div>
       <div class="t2">安能下单通道 · ORDER</div>
     </div></div>
   </div>
@@ -404,7 +411,7 @@ input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:d
     <!-- 寄件人 -->
     <div class="ship-card" style="margin-top:-14px;position:relative;z-index:2">
       <div class="sc-h"><span class="num">1</span>寄件人
-        <span style="flex:1"></span><button class="h-del" onclick="pasteParse(1)" style="font-size:12px;color:var(--blue)">📋 粘贴识别</button></div>
+        <span style="flex:1"></span><button class="paste-btn" onclick="pasteParse(1)">📋 粘贴识别</button></div>
       <div class="ship-body">
         <div class="f-row"><span class="f-lab">姓名</span><input id="sName1" type="text" placeholder="张三（只填姓名，不要地址）"></div>
         <div class="f-row"><span class="f-lab">电话</span><input id="sPhone1" type="tel" maxlength="11" placeholder="13800138000"></div>
@@ -415,7 +422,7 @@ input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:d
     <!-- 收件人 -->
     <div class="ship-card">
       <div class="sc-h"><span class="num">2</span>收件人
-        <span style="flex:1"></span><button class="h-del" onclick="pasteParse(2)" style="font-size:12px;color:var(--blue)">📋 粘贴识别</button></div>
+        <span style="flex:1"></span><button class="paste-btn" onclick="pasteParse(2)">📋 粘贴识别</button></div>
       <div class="ship-body">
         <div class="f-row"><span class="f-lab">姓名</span><input id="sName2" type="text" placeholder="李四"></div>
         <div class="f-row"><span class="f-lab">电话</span><input id="sPhone2" type="tel" maxlength="11" placeholder="13900139000"></div>
@@ -430,7 +437,7 @@ input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:d
         <div class="f-row"><span class="f-lab">重量</span><input id="sWeight" type="number" step="0.1" placeholder="20"><span style="font-size:12px;color:#8A94A6">kg</span></div>
         <div class="f-row"><span class="f-lab">产品名称</span>
           <input id="sProdName" type="text" placeholder="自定义产品名，如：锂电池" style="max-width:130px">
-          <div class="f-seg" style="flex-wrap:wrap"><button type="button" class="sel" onclick="pickProd('锂电池')">锂电池</button><button type="button" onclick="pickProd('铅酸电池')">铅酸</button><button type="button" onclick="pickProd('普通货物')">普货</button></div>
+          <div class="f-seg" style="flex-wrap:wrap"><button type="button" class="sel" onclick="pickProd('锂电池')">锂电池</button><button type="button" onclick="pickProd('锂电池电子产品')">电子</button><button type="button" onclick="pickProd('铅酸电池')">铅酸</button><button type="button" onclick="pickProd('普通货物')">普货</button></div>
         </div>
         <div class="f-row"><span class="f-lab">商品备注</span><input id="sRemark" type="text" placeholder="必填，随产品名自动生成，可改"></div>
       </div>
@@ -455,7 +462,7 @@ input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:d
 <!-- ============ 底部导航 ============ -->
 <div class="tabbar">
   <button class="tab on" id="tabQ" onclick="switchTab('q')"><div class="ti">🔍</div>查快递</button>
-  <button class="tab" id="tabS" onclick="switchTab('s')"><div class="ti">📦</div>下单</button>
+  <button class="tab" id="tabS" onclick="switchTab('s')"><div class="ti">📦</div>寄快递</button>
   <button class="tab" id="tabH" onclick="switchTab('h')"><div class="ti">👤</div>我的</button>
 </div>
 
@@ -714,13 +721,17 @@ function shipSrv(){
 function pasteParse(which){
   var ov = document.createElement("div");
   ov.style.cssText = "position:fixed;inset:0;background:rgba(20,28,44,.55);z-index:998;display:flex;align-items:center;justify-content:center;padding:20px";
-  ov.innerHTML = '<div style="background:#fff;border-radius:16px;padding:18px;width:100%;max-width:420px">'
-    + '<div style="font-weight:800;font-size:15px;margin-bottom:10px">📋 粘贴信息自动识别</div>'
-    + '<div style="font-size:11px;color:#8A94A6;margin-bottom:8px">粘贴一段含姓名/电话/地址的文字（如微信收到的收货信息），自动拆出姓名、电话、地址</div>'
-    + '<textarea id="pasteTxt" rows="5" style="width:100%;border:1px solid #D8E0EC;border-radius:10px;padding:10px;font-size:13px;font-family:inherit;box-sizing:border-box" placeholder="例：张三 13800138000 广西崇左市天等县龙茗镇龙茗街1号"></textarea>'
-    + '<div style="display:flex;gap:10px;margin-top:12px">'
-    + '<button class="oa-c" style="flex:1;margin:0" onclick="this.closest(\'div[style*=fixed]\').remove()">取消</button>'
-    + '<button class="ship-submit" style="flex:1;margin:0;padding:11px" id="pasteGo">识别并填充</button>'
+  ov.innerHTML = '<div style="background:#fff;border-radius:18px;width:100%;max-width:420px;overflow:hidden;box-shadow:0 12px 40px rgba(20,28,44,.25)">'
+    + '<div style="background:linear-gradient(135deg,#1E4FB8,#2D6AE3);padding:16px 18px 14px;color:#fff">'
+    +   '<div style="font-weight:800;font-size:15.5px">📋 粘贴识别 · 自动填表</div>'
+    +   '<div style="font-size:11px;opacity:.85;margin-top:4px">粘贴微信收到的收货信息，自动拆出姓名、电话、地址</div>'
+    + '</div>'
+    + '<div style="padding:16px 18px 18px">'
+    +   '<textarea id="pasteTxt" rows="5" style="width:100%;border:1.5px solid #D8E0EC;border-radius:12px;padding:11px 13px;font-size:13px;font-family:inherit;box-sizing:border;background:#F8FAFD;line-height:1.7" placeholder="例：&#10;张三 13800138000&#10;广西壮族自治区崇左市天等县龙茗镇龙茗街1号"></textarea>'
+    +   '<div style="display:flex;gap:10px;margin-top:14px">'
+    +     '<button class="oa-c" style="flex:1;margin:0;padding:12px" onclick="this.closest(\'div[style*=fixed]\').remove()">取消</button>'
+    +     '<button class="ship-submit" style="flex:1.6;margin:0;padding:12px;border-radius:12px" id="pasteGo">✨ 识别并填充</button>'
+    +   '</div>'
     + '</div></div>';
   document.body.appendChild(ov);
   ov.querySelector("#pasteGo").onclick = function(){
@@ -733,6 +744,8 @@ function pasteParse(which){
     ov.remove();
     toast("已识别填入：" + [r.name?"姓名":"", r.phone?"电话":"", r.addr?"地址":""].filter(Boolean).join("、"));
   };
+  ov.addEventListener("click", function(e){ if (e.target === ov) ov.remove(); });
+  setTimeout(function(){ var t = ov.querySelector("#pasteTxt"); if (t) t.focus(); }, 100);
 }
 /** 从一段文字里拆出姓名/电话/地址（本地正则识别，不联网） */
 function parseContact(txt){
@@ -783,6 +796,12 @@ function parseContact(txt){
 function pickProd(name){
   var pn = document.getElementById("sProdName");
   if (pn) pn.value = name;
+  /* chip选中状态跟随当前产品名 */
+  var chips = document.querySelectorAll(".f-seg button[onclick^='pickProd']");
+  for (var i=0;i<chips.length;i++){
+    var m = chips[i].getAttribute("onclick").match(/pickProd\('([^']+)'\)/);
+    chips[i].classList.toggle("sel", !!m && m[1] === name);
+  }
   applyProdRemark();
 }
 function applyProdRemark(){
@@ -977,11 +996,22 @@ function showResultView(stage, d){
       + '<div class="order-acts"><button class="oa-q" style="flex:1" onclick="switchTab(\'h\')">📦 去看下单记录</button></div>'
       + '<div class="order-acts"><button class="oa-c" style="flex:1" onclick="resetShip(false)">返回</button></div>';
   } else if (stage === "quote"){
-    h = '<div class="ship-card" style="margin-top:-14px;background:linear-gradient(135deg,#F5820B,#FFB25E);color:#fff;text-align:center;padding:26px 20px 24px">'
-      + '<div style="font-size:16px;font-weight:800">💰 查价结果（只算价，未下单）</div>'
-      + '<div style="background:rgba(255,255,255,.15);border-radius:10px;padding:12px 14px;margin-top:14px;font-size:13px;text-align:left;line-height:1.8;font-weight:600">'
-      + escHtml((d && d.message) || "无结果").replace(/\n/g,"<br>") + '</div></div>'
-      + '<div class="order-acts"><button class="oa-c" style="flex:1" onclick="resetShip(false)">返回表单</button></div>';
+    /* 查价结果：从message里提取价格做大字展示，其余说明放下方 */
+    var msg = (d && d.message) || "";
+    var pm = msg.match(/(?:￥|¥|成本价[:：]?)\s*([0-9]+(?:\.[0-9]+)?)/);
+    var price = pm ? pm[1] : "";
+    var rest = msg.replace(/(?:￥|¥|成本价[:：]?)\s*[0-9]+(?:\.[0-9]+)?/g, "").trim();
+    h = '<div class="ship-card" style="margin-top:-14px;overflow:hidden;padding:0">'
+      + '<div style="background:linear-gradient(135deg,var(--blue),var(--blue-l));padding:22px 20px 24px;color:#fff;text-align:center;box-shadow:0 6px 16px rgba(45,106,227,.3)">'
+      +   '<div style="font-size:13px;font-weight:700;opacity:.9">💰 查价结果（只算价，未下单）</div>'
+      + (price
+          ? '<div style="font-size:40px;font-weight:800;margin-top:8px;line-height:1.2;text-shadow:0 2px 8px rgba(0,0,0,.15)">¥' + escHtml(price) + '</div>'
+            + '<div style="font-size:11px;opacity:.85;margin-top:2px">预估成本价 · 实际以开门收货为准</div>'
+          : '<div style="font-size:14px;font-weight:700;margin-top:10px">查价成功</div>')
+      + '</div>'
+      + (rest ? '<div style="padding:14px 18px;font-size:13px;line-height:1.9;color:#3A4558;background:#F8FAFD">' + escHtml(rest).replace(/\n/g,"<br>") + '</div>' : '')
+      + '</div>'
+      + '<div class="order-acts"><button class="ship-submit" style="flex:1;margin:0;border-radius:12px" onclick="resetShip(false)">返回表单</button></div>';
   }
   rv.innerHTML = h;
 }
