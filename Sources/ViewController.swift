@@ -27,6 +27,7 @@ final class ViewController: UIViewController, WKScriptMessageHandler {
           },
           selfTest: function(){ webkit.messageHandlers.android.postMessage({m:"selfTest"}); },
           submitOrder: function(url, payload){ webkit.messageHandlers.android.postMessage({m:"submitOrder", url:String(url||""), payload:String(payload||"")}); },
+          httpReq: function(spec){ webkit.messageHandlers.android.postMessage({m:"httpReq", spec:String(spec||"{}")}); },
           share: function(t){ webkit.messageHandlers.android.postMessage({m:"share", text:String(t||"")}); },
           copy: function(t){ webkit.messageHandlers.android.postMessage({m:"copy", text:String(t||"")}); },
           callPhone: function(n){ webkit.messageHandlers.android.postMessage({m:"callPhone", num:String(n||"")}); }
@@ -83,6 +84,8 @@ final class ViewController: UIViewController, WKScriptMessageHandler {
             let url = (body["url"] as? String) ?? ""
             let payload = (body["payload"] as? String) ?? "{}"
             self.submitOrder(url: url, payload: payload)
+        case "httpReq":
+            self.httpReq(spec: (body["spec"] as? String) ?? "{}")
         case "share":
             let vc = UIActivityViewController(activityItems: [text], applicationActivities: nil)
             self.present(vc, animated: true)
@@ -124,6 +127,47 @@ final class ViewController: UIViewController, WKScriptMessageHandler {
             }
             self.respond(json: ["ok": true, "body": s, "error": NSNull()],
                          window: "window.onOrderResult")
+        }.resume()
+    }
+
+    /// 通用HTTP请求桥（安能下单API）：spec = {cb, m, url, headers{}, body}
+    /// 回调 window.<cb>({"ok":true,"body":..,"error":null})；readTimeout 200s 覆盖同步查价
+    private func httpReq(spec specStr: String) {
+        var cb = "onHttpResult", method = "GET", urlStr = "", bodyStr: String? = nil
+        var headers: [String: String] = [:]
+        if let d = specStr.data(using: .utf8),
+           let o = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any] {
+            if let c = o["cb"] as? String, c.range(of: "^[A-Za-z0-9_]+$", options: .regularExpression) != nil { cb = c }
+            if let m = o["m"] as? String { method = m.uppercased() }
+            if let u = o["url"] as? String { urlStr = u }
+            bodyStr = o["body"] as? String
+            if let h = o["headers"] as? [String: String] { headers = h }
+        }
+        guard let url = URL(string: urlStr), url.scheme?.hasPrefix("http") == true else {
+            self.respond(json: ["ok": false, "body": NSNull(), "error": "服务器地址无效（http://...）"],
+                         window: "window." + cb)
+            return
+        }
+        var req = URLRequest(url: url)
+        req.httpMethod = (method == "GET") ? "GET" : "POST"
+        req.setValue("application/json; charset=UTF-8", forHTTPHeaderField: "Content-Type")
+        for (k, v) in headers { req.setValue(v, forHTTPHeaderField: k) }
+        if method != "GET" { req.httpBody = (bodyStr ?? "{}").data(using: .utf8) }
+        req.timeoutInterval = 200
+        URLSession.shared.dataTask(with: req) { data, resp, err in
+            if let e = err {
+                self.respond(json: ["ok": false, "body": NSNull(),
+                                    "error": "连接服务器失败：\(e.localizedDescription)"],
+                             window: "window." + cb)
+                return
+            }
+            guard let data = data, let s = String(data: data, encoding: .utf8), !s.isEmpty else {
+                self.respond(json: ["ok": false, "body": NSNull(), "error": "服务器无返回内容"],
+                             window: "window." + cb)
+                return
+            }
+            self.respond(json: ["ok": true, "body": s, "error": NSNull()],
+                         window: "window." + cb)
         }.resume()
     }
 

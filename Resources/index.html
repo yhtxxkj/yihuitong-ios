@@ -339,7 +339,7 @@ input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:d
     <div class="co-more">更多快递公司持续接入中…</div>
   </div>
 
-  <div class="foot">亿慧通 v3.4.0 · 数据来源：亿慧通官方数据</div>
+  <div class="foot">亿慧通 v3.4.1 · 数据来源：亿慧通官方数据</div>
 </div>
 
 <!-- ============ 历史页 ============ -->
@@ -369,13 +369,15 @@ input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:d
     </div></div>
   </div>
   <div class="ship-wrap">
-    <!-- 服务器设置 -->
+    <!-- 服务器设置（安能远程下单API） -->
     <div class="ship-card" style="margin-top:-14px;position:relative;z-index:2">
-      <div class="sc-h"><span class="num">⚙</span>服务器设置</div>
+      <div class="sc-h"><span class="num">⚙</span>下单服务器设置</div>
       <div class="ship-body">
         <div class="f-row"><span class="f-lab">接口地址</span>
-          <div class="srv-row"><input id="sServer" type="url" placeholder="http://你的服务器/api/order/create" autocomplete="off"><button onclick="saveServer()">保存</button></div>
+          <div class="srv-row"><input id="sServer" type="url" placeholder="http://192.168.x.x:8765" autocomplete="off"><button onclick="saveServer()">保存</button></div>
         </div>
+        <div class="f-row"><span class="f-lab">API密钥</span><input id="sApiKey" type="password" placeholder="ane_remote_api 启动时生成的密钥" autocomplete="off"></div>
+        <div class="f-row"><span class="f-lab">下单人</span><input id="sCaller" type="text" placeholder="你的标识，如 zhangsan（查我的订单用）" autocomplete="off"></div>
         <div class="demo-chk"><input type="checkbox" id="sDemo" onchange="toggleDemo()"><span>演示模式 <span class="demo-tag">未接服务器时可用</span><br><span style="font-size:10.5px;color:#AEB8C8">开启后不请求服务器，用模拟运单号体验完整流程</span></span></div>
       </div>
     </div>
@@ -384,9 +386,9 @@ input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:d
     <div class="ship-card">
       <div class="sc-h"><span class="num">1</span>寄件人信息</div>
       <div class="ship-body">
-        <div class="f-row"><span class="f-lab">姓名</span><input id="sName1" type="text" placeholder="寄件人姓名"></div>
-        <div class="f-row"><span class="f-lab">电话</span><input id="sPhone1" type="tel" placeholder="手机号"></div>
-        <div class="f-row"><span class="f-lab">地址</span><input id="sAddr1" type="text" placeholder="省 / 市 / 区 / 详细地址"></div>
+        <div class="f-row"><span class="f-lab">姓名</span><input id="sName1" type="text" placeholder="寄件人姓名（只填姓名）"></div>
+        <div class="f-row"><span class="f-lab">电话</span><input id="sPhone1" type="tel" placeholder="11位手机号"></div>
+        <div class="f-row"><span class="f-lab">地址</span><input id="sAddr1" type="text" placeholder="省 / 市 / 县区 / 镇街道 / 详细地址"></div>
       </div>
     </div>
 
@@ -395,8 +397,8 @@ input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:d
       <div class="sc-h"><span class="num">2</span>收件人信息</div>
       <div class="ship-body">
         <div class="f-row"><span class="f-lab">姓名</span><input id="sName2" type="text" placeholder="收件人姓名"></div>
-        <div class="f-row"><span class="f-lab">电话</span><input id="sPhone2" type="tel" placeholder="手机号"></div>
-        <div class="f-row"><span class="f-lab">地址</span><input id="sAddr2" type="text" placeholder="省 / 市 / 区 / 详细地址"></div>
+        <div class="f-row"><span class="f-lab">电话</span><input id="sPhone2" type="tel" placeholder="11位手机号"></div>
+        <div class="f-row"><span class="f-lab">地址</span><input id="sAddr2" type="text" placeholder="省 / 市 / 县区 / 镇街道 / 详细地址"></div>
       </div>
     </div>
 
@@ -404,31 +406,25 @@ input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:d
     <div class="ship-card">
       <div class="sc-h"><span class="num">3</span>货物信息</div>
       <div class="ship-body">
-        <div class="f-row"><span class="f-lab">类型</span>
+        <div class="f-row"><span class="f-lab">货物</span>
           <div class="f-seg"><button type="button" class="sel" data-cg="battery" onclick="pickCargo('battery')">🔋 电池</button><button type="button" data-cg="normal" onclick="pickCargo('normal')">📦 普货</button></div>
         </div>
-        <div class="f-row" id="rowBattery"><span class="f-lab">电池种类</span>
-          <div class="f-seg"><button type="button" class="sel" data-bk="锂电池" onclick="pickBattery('锂电池')">锂电池</button><button type="button" data-bk="铅酸电池" onclick="pickBattery('铅酸电池')">铅酸</button><button type="button" data-bk="镍氢电池" onclick="pickBattery('镍氢电池')">镍氢</button><button type="button" data-bk="干电池" onclick="pickBattery('干电池')">干电池</button></div>
-        </div>
-        <div class="f-row" id="rowWh"><span class="f-lab">瓦时(Wh)</span><input id="sWh" type="number" placeholder="单个电池瓦时数，如 100"></div>
-        <div class="f-row"><span class="f-lab">重量</span><input id="sWeight" type="number" placeholder="重量(kg)" style="max-width:70px"><span style="font-size:12px;color:#8A94A6">kg</span><span class="f-lab" style="width:auto;margin-left:8px">件数</span><input id="sPieces" type="number" value="1" style="max-width:50px"></div>
-        <div class="f-row"><span class="f-lab">包装</span>
-          <div class="f-seg"><button type="button" class="sel" data-pk="专用电池箱" onclick="pickPack('专用电池箱')">电池箱</button><button type="button" data-pk="纸箱" onclick="pickPack('纸箱')">纸箱</button><button type="button" data-pk="木箱" onclick="pickPack('木箱')">木箱</button></div>
-        </div>
-        <div class="f-row"><span class="f-lab">UN38.3</span>
-          <div class="f-seg"><button type="button" class="sel" data-un="1" onclick="pickUn('1')">已通过</button><button type="button" data-un="0" onclick="pickUn('0')">未提供</button></div>
-        </div>
-        <div class="f-row"><span class="f-lab">保价(元)</span><input id="sValue" type="number" placeholder="可选，0为不保价"></div>
-        <div class="f-row"><span class="f-lab">备注</span><input id="sRemark" type="text" placeholder="可选，如：轻拿轻放"></div>
+        <div class="f-row"><span class="f-lab">重量</span><input id="sWeight" type="number" step="0.1" placeholder="重量，如 20"><span style="font-size:12px;color:#8A94A6">kg（产品类型由门户按重量自动识别）</span></div>
+        <div class="f-row"><span class="f-lab">商品备注</span><input id="sRemark" type="text" placeholder="必填，如：锂电池，需按电池件运输"></div>
       </div>
     </div>
-    <div class="ship-tip">电池属敏感货物，<b>锂电池超100Wh需走专线</b>、空运通常需 UN38.3 运输鉴定。请如实填写，避免因禁运被退回。</div>
+    <div class="ship-tip">地址请写<b>完整全称</b>（省/市/县区+镇街道+详细地址），系统按地址自动匹配网点；物品名称按界面设置默认"锂电池"，无需填写。</div>
 
     <button class="ship-submit" onclick="submitOrder()">📦 提交寄件 · 获取运单号</button>
+    <div style="display:flex;gap:10px;padding:0 14px">
+      <button class="oa-c" style="flex:1;margin:0" onclick="quoteOrder()">💰 查价（不下单）</button>
+      <button class="oa-c" style="flex:1;margin:0" onclick="loadMyOrders()">🧾 我的订单</button>
+    </div>
 
     <!-- 下单结果 -->
     <div id="orderResult"></div>
-    <div class="foot" style="text-align:center;font-size:10px;color:#B4BDCB;padding:16px 0 30px">亿慧通物流 · 电池邮寄专线</div>
+    <div id="myOrders"></div>
+    <div class="foot" style="text-align:center;font-size:10px;color:#B4BDCB;padding:16px 0 30px">亿慧通物流 · 电池邮寄专线 · 安能下单通道</div>
   </div>
 </div>
 
@@ -638,24 +634,32 @@ function switchTab(t){
   if (t==="s") restoreShipSettings();
 }
 
-/* ================= 寄件下单 ================= */
-var SHIP = { cargo:"battery", batteryKind:"锂电池", pack:"专用电池箱", un383:true, demo:true };
+/* ================= 寄件下单（安能远程下单API协议） ================= */
+var SHIP = { cargo:"battery", demo:true, crid:"" }; /* crid=幂等键，重试复用，成功/明确失败后才换新 */
 
 function restoreShipSettings(){
   try {
-    var srv = localStorage.getItem("yht_server") || "";
     var serverEl = document.getElementById("sServer");
-    if (serverEl) serverEl.value = srv;
+    if (serverEl) serverEl.value = localStorage.getItem("yht_server") || "";
+    var keyEl = document.getElementById("sApiKey");
+    if (keyEl) keyEl.value = localStorage.getItem("yht_apikey") || "";
+    var callerEl = document.getElementById("sCaller");
+    if (callerEl) callerEl.value = localStorage.getItem("yht_caller") || "";
     var demo = localStorage.getItem("yht_demo");
     SHIP.demo = (demo === null) ? true : (demo === "1");
     var demoEl = document.getElementById("sDemo");
     if (demoEl) demoEl.checked = SHIP.demo;
   } catch(e){}
 }
+function saveShipSetting(id, storeKey, okMsg){
+  var v = document.getElementById(id).value.trim();
+  try { localStorage.setItem(storeKey, v); } catch(e){}
+  toast(v ? okMsg : ("已清空" + okMsg.replace("已保存","")));
+}
 function saveServer(){
-  var v = document.getElementById("sServer").value.trim();
-  try { localStorage.setItem("yht_server", v); } catch(e){}
-  toast(v ? "服务器地址已保存" : "已清空服务器地址");
+  saveShipSetting("sServer", "yht_server", "服务器地址已保存");
+  saveShipSetting("sApiKey", "yht_apikey", "API密钥已保存");
+  saveShipSetting("sCaller", "yht_caller", "下单人标识已保存");
 }
 function toggleDemo(){
   SHIP.demo = document.getElementById("sDemo").checked;
@@ -668,104 +672,191 @@ function segPick(attr, val){
 function pickCargo(v){
   SHIP.cargo = v;
   segPick("data-cg", v);
-  var hide = (v!=="battery");
-  document.getElementById("rowBattery").style.display = hide ? "none" : "";
-  document.getElementById("rowWh").style.display = hide ? "none" : "";
+  /* 按货物类型自动填商品备注（可改） */
+  var rk = document.getElementById("sRemark");
+  if (rk && !rk.value.trim()) rk.value = (v==="battery") ? "锂电池，需按电池件运输" : "普通货物";
+  else if (rk && rk.value==="普通货物" && v==="battery") rk.value = "锂电池，需按电池件运输";
+  else if (rk && rk.value.indexOf("锂电池")===0 && v==="normal") rk.value = "普通货物";
 }
-function pickBattery(v){ SHIP.batteryKind = v; segPick("data-bk", v); }
-function pickPack(v){ SHIP.pack = v; segPick("data-pk", v); }
-function pickUn(v){ SHIP.un383 = (v==="1"); segPick("data-un", v); }
 
-function splitAddr(full){
-  var parts = (full||"").split(/[\s/]+/).filter(Boolean);
-  return { province: parts[0]||"", city: parts[1]||"", district: parts[2]||"", detail: parts.slice(3).join("")||parts[parts.length-1]||"" };
-}
-function submitOrder(){
-  var n1 = document.getElementById("sName1").value.trim();
-  var p1 = document.getElementById("sPhone1").value.trim();
-  var a1 = document.getElementById("sAddr1").value.trim();
-  var n2 = document.getElementById("sName2").value.trim();
-  var p2 = document.getElementById("sPhone2").value.trim();
-  var a2 = document.getElementById("sAddr2").value.trim();
-  if (!n1||!p1||!a1){ toast("请填写寄件人姓名、电话、地址"); return; }
-  if (!n2||!p2||!a2){ toast("请填写收件人姓名、电话、地址"); return; }
-  if (!/^1[3-9]\d{9}$/.test(p1)){ toast("寄件人电话格式不正确"); return; }
-  if (!/^1[3-9]\d{9}$/.test(p2)){ toast("收件人电话格式不正确"); return; }
-  var weight = parseFloat(document.getElementById("sWeight").value)||0;
-  if (weight<=0){ toast("请填写正确的重量"); return; }
-  var wh = parseFloat(document.getElementById("sWh").value)||0;
-  if (SHIP.cargo==="battery" && wh>100){
-    toast("锂电池超过100Wh需走专线，请联系客服");
-    return;
-  }
-  var A1 = splitAddr(a1), A2 = splitAddr(a2);
-  var payload = {
-    action:"createOrder", appKey:"yihuitong-app", timestamp:Date.now(),
-    sender:{ name:n1, phone:p1, province:A1.province, city:A1.city, district:A1.district, address:a1 },
-    receiver:{ name:n2, phone:p2, province:A2.province, city:A2.city, district:A2.district, address:a2 },
-    cargo:{
-      type:SHIP.cargo,
-      batteryKind: SHIP.cargo==="battery" ? SHIP.batteryKind : "",
-      weightKg:weight,
-      pieces: parseInt(document.getElementById("sPieces").value)||1,
-      wh: SHIP.cargo==="battery" ? wh : 0,
-      "package": SHIP.pack,
-      un383: SHIP.un383,
-      declaredValue: parseFloat(document.getElementById("sValue").value)||0
-    },
-    remark: document.getElementById("sRemark").value.trim()
+/** 组装安能下单请求体（/api/v1/orders 与 /api/v1/quote 共用） */
+function buildOrderPayload(crid){
+  var g = function(id){ var e=document.getElementById(id); return e?e.value.trim():""; };
+  return {
+    senderName: g("sName1"),
+    senderPhone: g("sPhone1"),
+    senderAddress: g("sAddr1"),
+    receiverName: g("sName2"),
+    receiverPhone: g("sPhone2"),
+    receiverAddress: g("sAddr2"),
+    weightKg: parseFloat(g("sWeight"))||0,
+    goodsRemark: g("sRemark") || (SHIP.cargo==="battery" ? "锂电池，需按电池件运输" : "普通货物"),
+    caller: g("sCaller") || "app",
+    client_request_id: crid,
+    wait: false
   };
+}
+/** 表单校验，通过返回true */
+function validateShipForm(){
+  var g = function(id){ var e=document.getElementById(id); return e?e.value.trim():""; };
+  if (!g("sName1")||!g("sPhone1")||!g("sAddr1")){ toast("请填写寄件人姓名、电话、地址"); return false; }
+  if (!g("sName2")||!g("sPhone2")||!g("sAddr2")){ toast("请填写收件人姓名、电话、地址"); return false; }
+  if (!/^1[3-9]\d{9}$/.test(g("sPhone1"))){ toast("寄件人电话格式不正确（11位手机号）"); return false; }
+  if (!/^1[3-9]\d{9}$/.test(g("sPhone2"))){ toast("收件人电话格式不正确（11位手机号）"); return false; }
+  if ((parseFloat(g("sWeight"))||0) <= 0){ toast("请填写正确的重量（kg）"); return false; }
+  if (!g("sRemark")){ toast("商品备注必填（如：锂电池，需按电池件运输）"); return false; }
+  return true;
+}
+function shipServerInfo(){
+  var g = function(id){ var e=document.getElementById(id); return e?e.value.trim():""; };
+  return { base: g("sServer").replace(/\/+$/,""), key: g("sApiKey"), caller: g("sCaller") };
+}
+/* 通用HTTP：通过原生桥发请求，onRsp 回调 {ok, body, error} */
+function httpJson(m, url, key, body, cbName, onRsp){
+  var spec = { cb: cbName, m: m, url: url, headers: {} };
+  if (key) spec.headers["X-API-Key"] = key;
+  if (m !== "GET" && body != null) spec.body = JSON.stringify(body);
+  window["_rsp_" + cbName] = onRsp;
+  try {
+    window.Android.httpReq(JSON.stringify(spec));
+  } catch(e){
+    onRsp({ ok:false, body:null, error:"下单组件异常，请重启APP后重试" });
+  }
+}
+
+function submitOrder(){
+  var srv = shipServerInfo();
+  if (SHIP.demo){ demoOrder(); return; }
+  if (!srv.base){ toast("请先填写下单服务器地址，或开启演示模式"); return; }
+  if (!srv.key){ toast("请先填写API密钥（服务器启动时生成）"); return; }
+  if (!validateShipForm()) return;
+  /* 幂等键：重试复用同一个，避免重复下单 */
+  if (!SHIP.crid) SHIP.crid = "app-" + Date.now() + "-" + Math.random().toString(36).slice(2,8);
   var result = document.getElementById("orderResult");
   result.innerHTML = "";
-
-  /* 演示模式：不请求服务器，用模拟运单号走完整UI流程 */
-  if (SHIP.demo){
-    showLoading("正在生成演示运单…");
-    var codes = ["yuantong","zhongtong","shentong","annengwuliu","jd"];
-    var co = codes[Math.floor(Math.random()*codes.length)];
-    var no = "DEMO" + Date.now().toString().slice(-10);
-    setTimeout(function(){
-      hideLoading();
-      renderOrderResult({ok:true, demo:true, data:{waybillNo:no, expressCode:co, createTime:nowStr(), fee:0}});
-    }, 900);
-    return;
-  }
-
-  var srv = document.getElementById("sServer").value.trim();
-  if (!srv){ toast("请先填写服务器地址，或开启演示模式"); return; }
   showLoading("正在提交寄件订单…");
-  try {
-    window.Android.submitOrder(srv, JSON.stringify(payload));
-  } catch(e){
-    hideLoading();
-    renderOrderResult({ok:false, error:"下单组件异常，请重启APP后重试"});
-  }
-  /* 超时兜底 */
-  setTimeout(function(){
-    var mask = document.getElementById("loading");
-    if (mask && !mask.classList.contains("hidden")){
-      hideLoading();
-      renderOrderResult({ok:false, error:"等待服务器30秒无响应，已自动停止。请检查服务器地址与网络。"});
-    }
-  }, 30000);
+  pollOrder(srv, JSON.stringify(buildOrderPayload(SHIP.crid)), 0);
 }
 
-/** 原生回调：window.onOrderResult({"ok":true,"body":"<响应JSON>","error":null}) */
-function onOrderResult(r){
-  hideLoading();
-  if (!r || !r.ok){
-    renderOrderResult({ok:false, error:(r && r.error) ? r.error : "下单失败"});
-    return;
-  }
-  var resp;
-  try { resp = JSON.parse(r.body); }
-  catch(e){ renderOrderResult({ok:false, error:"服务器返回格式错误（非JSON）"}); return; }
-  if (resp.code !== 0){
-    renderOrderResult({ok:false, error:resp.message || "服务器拒绝了订单（code "+resp.code+"）"});
-    return;
-  }
-  renderOrderResult({ok:true, demo:false, data:resp.data||resp});
+/** 提交（wait:false）→ 轮询 /api/v1/result 直到非 pending。重试网络错误时复用 crid */
+function pollOrder(srv, payloadJson, attempt){
+  httpJson("POST", srv.base + "/api/v1/orders", srv.key,
+    JSON.parse(payloadJson), "ord" + attempt, function(r){
+    if (!r.ok){
+      hideLoading();
+      /* 网络失败：保留 crid 供重试；换新 crid 的时机是用户重新成功提交后 */
+      renderOrderResult({ok:false, error:r.error + "。请检查网络后重试（运单幂等保护已开启，重试不会重复下单）"});
+      return;
+    }
+    var resp = parseLoose(r.body);
+    if (!resp){ hideLoading(); renderOrderResult({ok:false, error:"服务器返回格式错误（非JSON）"}); return; }
+    var d = (resp.data && resp.data.request_id) ? resp.data : resp;
+    var rid = d.request_id || d.id;
+    if (d.status === "queued" && rid){
+      showLoading("订单已排队，等待处理…");
+      pollResult(srv, rid, 0);
+      return;
+    }
+    /* 直接拿到最终结果（同步模式或重复提交） */
+    finishOrder(srv, d);
+  });
 }
+function pollResult(srv, rid, n){
+  if (n > 100){ hideLoading(); renderOrderResult({ok:false, error:"等待下单结果超时（约5分钟）。订单可能仍在处理，请稍后在「我的订单」里确认，不要重复下单。"}); return; }
+  setTimeout(function(){
+    httpJson("GET", srv.base + "/api/v1/result?id=" + encodeURIComponent(rid), srv.key,
+      null, "res" + n, function(r){
+      if (!r.ok){ hideLoading(); renderOrderResult({ok:false, error:"轮询结果失败：" + r.error}); return; }
+      var resp = parseLoose(r.body);
+      var d = resp && resp.data ? resp.data : resp;
+      if (d && d.status === "pending"){
+        showLoading("处理中… 已等待 " + (n*3) + " 秒");
+        pollResult(srv, rid, n+1);
+        return;
+      }
+      finishOrder(srv, d || {});
+    });
+  }, 3000);
+}
+/** 终态处理：success/duplicate=成功；failed/error=失败 */
+function finishOrder(srv, d){
+  hideLoading();
+  var st = d.status || "";
+  if (st === "success" || st === "duplicate"){
+    SHIP.crid = ""; /* 成功后释放幂等键，下次下单换新 */
+    renderOrderResult({ok:true, demo:false, duplicate:(st==="duplicate"), data:d});
+    return;
+  }
+  renderOrderResult({ok:false, error:(d.message || ("下单未成功（status=" + (st||"未知") + "）"))});
+}
+function parseLoose(s){
+  try { return JSON.parse(s); } catch(e){ return null; }
+}
+/* 演示模式：模拟运单走完整UI流程 */
+function demoOrder(){
+  if (!validateShipForm()) return;
+  showLoading("正在生成演示运单…");
+  var no = "DEMO" + Date.now().toString().slice(-10);
+  setTimeout(function(){
+    hideLoading();
+    renderOrderResult({ok:true, demo:true, data:{waybill:no, order_no:"DEMO-ORD-" + no.slice(-6), message:"演示运单（未接服务器）", finished:nowStr()}});
+  }, 900);
+}
+
+/** 查价：POST /api/v1/quote（wait:true 同步，最长120s），价格在 message 文本里 */
+function quoteOrder(){
+  var srv = shipServerInfo();
+  if (SHIP.demo){ toast("演示模式：预估成本价 ¥58.00（示例）"); return; }
+  if (!srv.base || !srv.key){ toast("请先填写服务器地址和API密钥"); return; }
+  if (!validateShipForm()) return;
+  var p = buildOrderPayload("quote-" + Date.now());
+  p.wait = true; p.timeout = 120;
+  showLoading("正在查价…（最长2分钟）");
+  httpJson("POST", srv.base + "/api/v1/quote", srv.key, p, "qt", function(r){
+    hideLoading();
+    if (!r.ok){ toast("查价失败：" + r.error); return; }
+    var resp = parseLoose(r.body);
+    var d = resp && resp.data ? resp.data : resp;
+    if (d && d.status === "success"){
+      var m = (d.message||"").replace(/\n/g,"<br>");
+      document.getElementById("orderResult").innerHTML =
+        '<div class="order-res" style="background:linear-gradient(135deg,#F5820B,#FFB25E)">'
+        + '<div class="or-t">💰 查价结果</div>'
+        + '<div class="or-meta" style="color:#fff;opacity:.95">' + m + '</div></div>';
+    } else {
+      toast("查价未成功：" + ((d && d.message) || "门户可能不在运单页，稍后重试"));
+    }
+  });
+}
+
+/** 我的订单：GET /api/v1/orders?caller=xxx */
+function loadMyOrders(){
+  var srv = shipServerInfo();
+  var el = document.getElementById("myOrders");
+  if (SHIP.demo){ el.innerHTML = '<div class="ship-tip" style="padding-top:12px">演示模式：暂无订单数据</div>'; return; }
+  if (!srv.base || !srv.key){ toast("请先填写服务器地址和API密钥"); return; }
+  var q = srv.caller ? ("?caller=" + encodeURIComponent(srv.caller)) : "?all=1";
+  el.innerHTML = '<div class="ship-tip" style="padding-top:12px">正在加载订单…</div>';
+  httpJson("GET", srv.base + "/api/v1/orders" + q, srv.key, null, "ls", function(r){
+    if (!r.ok){ el.innerHTML = '<div class="ship-tip" style="padding-top:12px">加载失败：' + escHtml(r.error) + '</div>'; return; }
+    var resp = parseLoose(r.body);
+    var d = resp && resp.data ? resp.data : {};
+    var orders = d.orders || [];
+    if (!orders.length){ el.innerHTML = '<div class="ship-tip" style="padding-top:12px">暂无订单</div>'; return; }
+    var rows = "";
+    for (var i=0;i<orders.length;i++){
+      var o = orders[i];
+      rows += '<div class="f-row" style="display:block;border-bottom:1px solid #EEF1F6;padding:10px 0">'
+        + '<div style="font-weight:700;font-size:13px;color:var(--ink)">' + escHtml(o.waybill||o.order_no||"") + ' <span style="font-size:11px;color:#F5820B">[' + escHtml(o.status||"") + ']</span></div>'
+        + '<div style="font-size:11px;color:#8A94A6;margin-top:3px">' + escHtml(o.sender_name||"") + ' → ' + escHtml(o.receiver_name||"")
+        + ' · ' + escHtml(String(o.weight||"")) + 'kg · ' + escHtml(o.product_type||"")
+        + (o.est_cost ? ' · 预估 ¥' + escHtml(o.est_cost) : '')
+        + (o.actual_cost ? ' · 实际 ¥' + escHtml(o.actual_cost) : '') + '</div></div>';
+    }
+    el.innerHTML = '<div class="ship-card"><div class="sc-h"><span class="num">🧾</span>我的订单（' + orders.length + '）</div><div class="ship-body">' + rows + '</div></div>';
+  });
+}
+
 function nowStr(){
   var d = new Date(), p = function(n){return (n<10?"0":"")+n;};
   return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())+" "+p(d.getHours())+":"+p(d.getMinutes())+":"+p(d.getSeconds());
@@ -776,22 +867,22 @@ function renderOrderResult(r){
     el.innerHTML = '<div class="order-err"><div class="oe-t">寄件失败</div><div class="oe-m">'+escHtml(r.error)+'</div></div>';
     return;
   }
-  var d = r.data, no = d.waybillNo||"", code = d.expressCode||"";
-  var co = COMPANIES[code];
-  var coName = d.expressName || (co ? co.n : "快递公司");
+  var d = r.data, no = d.waybill||d.waybillNo||"", ono = d.order_no||d.orderNo||"";
   var demoTag = r.demo ? '<span style="font-size:10px;background:rgba(255,255,255,.25);border-radius:99px;padding:2px 8px;margin-left:6px">演示数据</span>' : '';
+  var dupTag = r.duplicate ? '<span style="font-size:10px;background:rgba(255,255,255,.25);border-radius:99px;padding:2px 8px;margin-left:6px">重复请求·返回原单</span>' : '';
+  var msg = (d.message||"").replace(/\n/g,"<br>");
   var html = '<div class="order-res">'
-    + '<div class="or-t">✅ 寄件成功'+demoTag+'</div>'
+    + '<div class="or-t">✅ 寄件成功'+demoTag+dupTag+'</div>'
     + '<div class="or-nu" onclick="copyText(\''+escAttr(no)+'\')">'+escHtml(no)+'</div>'
-    + '<div class="or-co">承运商：'+escHtml(coName)+(code?'（'+escHtml(code)+'）':'')+'</div>'
+    + '<div class="or-co">安能物流 · 运单号（点击复制）</div>'
     + '<div class="or-meta">'
-    + (d.orderNo ? '订单号：'+escHtml(d.orderNo)+'<br>' : '')
-    + (d.createTime ? '下单时间：'+escHtml(d.createTime)+'<br>' : '')
-    + (d.fee ? '预估运费：¥'+escHtml(String(d.fee))+'<br>' : '')
-    + (r.demo ? '<span style="opacity:.9">演示运单号，仅用于体验流程，不是真实订单</span>' : '')
+    + (ono ? '订单号：'+escHtml(ono)+'<br>' : '')
+    + (d.finished ? '完成时间：'+escHtml(d.finished)+'<br>' : '')
+    + (msg ? '<span style="opacity:.9">'+msg+'</span>' : '')
+    + (r.demo ? '<br><span style="opacity:.9">演示运单号，仅用于体验流程，不是真实订单</span>' : '')
     + '</div></div>'
     + '<div class="order-acts">'
-    + (r.demo ? '' : '<button class="oa-q" onclick="trackOrder(\''+escAttr(no)+'\',\''+escAttr(code)+'\')">🔍 查物流轨迹</button>')
+    + (r.demo ? '' : '<button class="oa-q" onclick="trackOrder(\''+escAttr(no)+'\',\'annengwuliu\')">🔍 查物流轨迹</button>')
     + '<button class="oa-c" onclick="copyText(\''+escAttr(no)+'\')">📋 复制运单号</button>'
     + '</div>';
   el.innerHTML = html;
