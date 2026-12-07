@@ -917,13 +917,41 @@ function validateShipForm(){
   if (!g("sRemark")) return "请填写商品备注";
   return "";
 }
-function httpJson(m, url, key, body, cbName, onRsp){
+function httpJson(m, url, key, body, cbName, onRsp, timeoutMs){
   var spec = { cb: cbName, m: m, url: url, headers: {} };
   if (key) spec.headers["X-API-Key"] = key;
   if (m !== "GET" && body != null) spec.body = JSON.stringify(body);
-  window["_rsp_" + cbName] = onRsp;
+  /* 原生桥（安卓/Swift）回调 window.<cb>；同时保留 _rsp_ 别名兼容测试壳 */
+  var done = false;
+  var wrapped = function(r){
+    if (done) return; done = true;
+    try { window._yhtDiag = { m:m, url:url, body:spec.body||null, rsp:r, t:Date.now() }; } catch(e){}
+    onRsp(r);
+  };
+  window[cbName] = wrapped;
+  window["_rsp_" + cbName] = wrapped;
   try { window.Android.httpReq(JSON.stringify(spec)); }
-  catch(e){ onRsp({ ok:false, body:null, error:"下单组件异常，请重启APP后重试" }); }
+  catch(e){ wrapped({ ok:false, body:null, error:"下单组件异常，请重启APP后重试" }); return; }
+  /* 前端看门狗：原生桥彻底无回调时，避免永久转圈（查价 wait:true 最长等180s，给足余量） */
+  var to = timeoutMs || 210000;
+  setTimeout(function(){
+    if (!done) wrapped({ ok:false, body:null, error:"服务器长时间无响应（已等待 " + Math.round(to/1000) + " 秒），请检查服务地址/API密钥/网络后重试" });
+  }, to);
+}
+/* 请求诊断：卡住时可点开看服务器到底返回了什么，便于排查 */
+function toggleDiag(){
+  var box = document.getElementById("diagBox");
+  if (!box) return;
+  if (box.style.display === "none"){
+    var d = window._yhtDiag || {};
+    var pre = document.getElementById("diagPre");
+    if (pre) pre.textContent = "时间：" + new Date(d.t || Date.now()).toLocaleString()
+      + "\n方法：" + (d.m || "")
+      + "\n地址：" + (d.url || "")
+      + "\n请求体：" + (d.body || "(GET 无请求体)")
+      + "\n原始响应：" + (d.rsp ? JSON.stringify(d.rsp) : "(尚未收到服务器响应)");
+    box.style.display = "block";
+  } else { box.style.display = "none"; }
 }
 function parseLoose(s){ try { return JSON.parse(s); } catch(e){ return null; } }
 
@@ -1022,11 +1050,13 @@ function showResultView(stage, d){
   if (stage === "processing"){
     h = '<div class="ship-card" style="margin-top:-14px;text-align:center;padding:36px 20px 34px">'
       + '<div class="spinner" style="margin:0 auto 16px"></div>'
-      + '<div style="font-size:15px;font-weight:800;color:var(--ink)">已提交，等待网点系统处理…</div>'
-      + '<div style="font-size:12px;color:#8A94A6;margin-top:8px">一般 30 秒内出结果，每 3 秒自动查询</div>'
+      + '<div style="font-size:15px;font-weight:800;color:var(--ink)">' + escHtml(d.text || "已提交，等待网点系统处理…") + '</div>'
+      + '<div style="font-size:12px;color:#8A94A6;margin-top:8px">' + (d.text ? "请稍候，正在与服务器通信" : "一般 30 秒内出结果，每 3 秒自动查询") + '</div>'
       + (d.rid ? '<div style="font-size:10px;color:#AEB8C8;margin-top:14px">请求编号 ' + escHtml(d.rid) + '</div>' : '')
       + (d.waited != null ? '<div style="font-size:11px;color:#AEB8C8;margin-top:4px">已等待 ' + d.waited + ' 秒</div>' : '')
-      + '</div>';
+      + '<div style="margin-top:16px"><span style="font-size:11px;color:#5B7FC7;text-decoration:underline" onclick="toggleDiag()">查看请求诊断</span>'
+      + '<div id="diagBox" style="display:none;margin-top:8px;text-align:left;background:#F4F6FA;border-radius:8px;padding:10px;font-size:10px;color:#5A6478;word-break:break-all;max-height:240px;overflow:auto"><pre id="diagPre" style="margin:0;white-space:pre-wrap;font-size:10px"></pre></div>'
+      + '</div></div>';
   } else if (stage === "success"){
     var no = d.waybill || "";
     h = '<div class="ship-card" style="margin-top:-14px;background:linear-gradient(135deg,#1C9A5F,#3BC485);color:#fff;text-align:center;padding:30px 20px 26px">'
